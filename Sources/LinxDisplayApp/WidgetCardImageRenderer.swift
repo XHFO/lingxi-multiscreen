@@ -42,7 +42,11 @@ enum WidgetCardImageRenderer {
     }
 
     static func png<V: View>(_ view: V, size: CGSize, dark: Bool = false) -> Data? {
-        let surface = (dark ? Color(nsColor: .windowBackgroundColor) : Color.white)
+        // Avoid pure white paper: desktop widgets turn that into a blank board
+        // when macOS composites the snapshot under other windows.
+        let surface = dark
+            ? Color(nsColor: .windowBackgroundColor)
+            : Color(red: 0.94, green: 0.95, blue: 0.97)
         let content = view
             .frame(width: size.width, height: size.height)
             .background(surface)

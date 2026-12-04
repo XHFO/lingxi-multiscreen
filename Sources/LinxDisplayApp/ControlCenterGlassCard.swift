@@ -8,6 +8,7 @@ struct ControlCenterGlassCard: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.widgetRendering) private var widgetRendering
+    @Environment(\.colorScheme) private var colorScheme
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 20, style: .continuous) }
     private var border: Color {
@@ -29,8 +30,17 @@ struct ControlCenterGlassCard: ViewModifier {
 
     @ViewBuilder private func surface(_ content: Content) -> some View {
         if reduceTransparency || widgetRendering {
+            // Widget snapshots need an opaque, non-pure-white fill. Plain
+            // windowBackgroundColor is pure white in light mode and becomes a
+            // blank desktop board once other apps cover the widget.
+            let fill: Color = {
+                if !widgetRendering { return Color(nsColor: .windowBackgroundColor) }
+                return colorScheme == .dark
+                    ? Color(nsColor: .windowBackgroundColor)
+                    : Color(red: 0.94, green: 0.95, blue: 0.97)
+            }()
             content
-                .background(Color(nsColor: .windowBackgroundColor), in: shape)
+                .background(fill, in: shape)
                 .clipShape(shape)
                 .contentShape(shape)
         } else {

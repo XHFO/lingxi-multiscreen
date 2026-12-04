@@ -7524,14 +7524,16 @@ public func setClockTimeFormat(_ format: String) {
     }
 
     private func cachedWidgetCardImage(key: String) -> Data? {
-        WidgetFrameCache.load(key: key)
+        WidgetFrameCache.loadExact(key: key) ?? WidgetFrameCache.load(key: key)
     }
 
     /// Serve a previously rendered widget card without touching SwiftUI/ImageRenderer.
     /// Used by the localhost bridge under background pressure.
     nonisolated public static func cachedWidgetCardImageForBridge(path: String) -> Data? {
         guard let key = WidgetFrameCache.cardKey(fromWidgetPath: path) else { return nil }
-        return WidgetFrameCache.load(key: key)
+        // Bridge must keep the requested size. Cross-size fallback belongs only
+        // to the widget UI when it would otherwise go blank.
+        return WidgetFrameCache.loadExact(key: key)
     }
 
     /// Prefetch the desktop printer card snapshots so background widget refreshes

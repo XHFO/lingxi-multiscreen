@@ -178,23 +178,28 @@ struct WidgetImageView: View {
     private var frameData: Data? {
         (colorScheme == .dark ? entry.darkData : entry.data) ?? entry.data ?? entry.darkData
     }
+    private var frameImage: NSImage? {
+        guard let data = frameData, let image = NSImage(data: data), image.size.width > 1 else { return nil }
+        return image
+    }
     var body: some View {
-        Group {
-            if let data = frameData, let image = NSImage(data: data), image.size.width > 1 {
+        // Keep a non-clear foreground so macOS does not substitute a pure-white
+        // desktop placeholder when the widget is covered by other windows.
+        ZStack {
+            if frameImage == nil {
+                widgetIdleChrome(title: entry.name.isEmpty ? "多屏灵犀" : entry.name,
+                                 detail: "打开多屏灵犀以同步卡片")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .containerBackground(for: .widget) {
+            if let image = frameImage {
                 Image(nsImage: image)
                     .resizable()
                     .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
             } else {
-                Text("打开多屏灵犀").font(.headline).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .containerBackground(for: .widget) {
-            if frameData != nil {
-                Color.clear
-            } else {
-                colorScheme == .dark ? Color(nsColor: .windowBackgroundColor) : Color(nsColor: .controlBackgroundColor)
+                widgetIdleBackground(colorScheme: colorScheme)
             }
         }
     }
@@ -324,35 +329,91 @@ struct PrinterWidgetView: View {
     private var frameData: Data? {
         (colorScheme == .dark ? entry.darkData : entry.data) ?? entry.data ?? entry.darkData
     }
+    private var frameImage: NSImage? {
+        guard let data = frameData, let image = NSImage(data: data), image.size.width > 1 else { return nil }
+        return image
+    }
     var body: some View {
-        Group {
-            if let data = frameData, let image = NSImage(data: data), image.size.width > 1 {
+        // Content chrome only when the snapshot is missing. The card image itself
+        // is drawn in containerBackground so desktop occlusion cannot replace it
+        // with a pure-white system board.
+        ZStack {
+            if frameImage == nil {
+                widgetPrinterIdleChrome(name: entry.name)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .containerBackground(for: .widget) {
+            if let image = frameImage {
                 Image(nsImage: image)
                     .resizable()
                     .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
             } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(entry.name).font(.headline)
-                    Text("任务进度与缩略图待同步")
-                        .font(.subheadline.weight(.semibold))
-                    Text("保持多屏灵犀运行后，这里会继续显示任务名称、进度条和封面")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
-        }
-        .containerBackground(for: .widget) {
-            if frameData != nil {
-                Color.clear
-            } else {
-                colorScheme == .dark ? Color(nsColor: .windowBackgroundColor) : Color(nsColor: .controlBackgroundColor)
+                widgetIdleBackground(colorScheme: colorScheme)
             }
         }
     }
+}
+
+/// Non-white adaptive fill used when a snapshot is unavailable.
+private func widgetIdleBackground(colorScheme: ColorScheme) -> some View {
+    LinearGradient(
+        colors: colorScheme == .dark
+            ? [Color(nsColor: .underPageBackgroundColor), Color(nsColor: .windowBackgroundColor)]
+            : [Color(red: 0.93, green: 0.94, blue: 0.96), Color(red: 0.88, green: 0.90, blue: 0.93)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+}
+
+private func widgetIdleChrome(title: String, detail: String) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+        Text(title).font(.headline)
+        Text(detail).font(.caption).foregroundStyle(.secondary)
+    }
+    .padding(12)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+}
+
+private func widgetPrinterIdleChrome(name: String) -> some View {
+    VStack(alignment: .leading, spacing: 10) {
+        HStack(spacing: 8) {
+            Image(systemName: "printer.fill")
+            Text(name).font(.headline).lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        HStack(alignment: .top, spacing: 10) {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.primary.opacity(0.08))
+                .frame(width: 56, height: 56)
+                .overlay {
+                    Image(systemName: "photo")
+                        .foregroundStyle(.secondary)
+                }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("任务进度与缩略图待同步")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(2)
+                Text("保持多屏灵犀运行后，这里会继续显示任务名称、进度条和封面")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        // Progress placeholder so the empty state still reads as a printer card.
+        Capsule()
+            .fill(Color.primary.opacity(0.10))
+            .frame(height: 8)
+            .overlay(alignment: .leading) {
+                Capsule()
+                    .fill(Color.accentColor.opacity(0.45))
+                    .frame(width: 36, height: 8)
+            }
+        Spacer(minLength: 0)
+    }
+    .padding(12)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 }
 
 struct PrinterWidget: Widget {
