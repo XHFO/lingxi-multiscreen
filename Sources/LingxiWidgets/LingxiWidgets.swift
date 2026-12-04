@@ -3,6 +3,87 @@ import AppKit
 import SwiftUI
 import WidgetKit
 
+/// Keep the last non-blank PNG so desktop widgets do not flash white when a refresh
+/// races the host app, a background render fails, or localhost briefly times out.
+enum WidgetImageStore {
+    private static var memory: [String: Data] = [:]
+    private static let queue = DispatchQueue(label: "com.lingxi.widget-image-store")
+
+    private static var directory: URL {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let url = base.appendingPathComponent("LingxiWidgetImages", isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    private static func fileURL(for key: String) -> URL {
+        let safe = key
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: ":", with: "_")
+            .replacingOccurrences(of: "?", with: "_")
+            .replacingOccurrences(of: "&", with: "_")
+            .replacingOccurrences(of: "=", with: "_")
+        return directory.appendingPathComponent(safe + ".png")
+    }
+
+    static func isUsable(_ data: Data?) -> Bool {
+        guard let data, data.count >= 800 else { return false }
+        guard data.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) else { return false }
+        guard let image = NSImage(data: data), image.size.width >= 8, image.size.height >= 8 else { return false }
+        guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+              let pixels = rep.bitmapData else { return true }
+        let width = rep.pixelsWide
+        let height = rep.pixelsHigh
+        let spp = rep.samplesPerPixel
+        guard width > 0, height > 0, spp >= 3 else { return true }
+        var samples = 0
+        var nearPaper = 0
+        var nearInk = 0
+        let stepX = max(1, width / 24)
+        let stepY = max(1, height / 24)
+        let rowBytes = rep.bytesPerRow
+        for y in stride(from: 0, to: height, by: stepY) {
+            let row = pixels.advanced(by: y * rowBytes)
+            for x in stride(from: 0, to: width, by: stepX) {
+                let px = row.advanced(by: x * spp)
+                let r = Int(px[0]), g = Int(px[1]), b = Int(px[2])
+                let a = spp >= 4 ? Int(px[3]) : 255
+                if a < 16 { continue }
+                samples += 1
+                let bright = (r + g + b) / 3
+                if r >= 245 && g >= 245 && b >= 245 { nearPaper += 1 }
+                else if bright <= 48 { nearInk += 1 }
+            }
+        }
+        guard samples > 0 else { return false }
+        if Double(nearPaper) / Double(samples) > 0.985 { return false }
+        if Double(nearInk) / Double(samples) > 0.985 { return false }
+        return true
+    }
+
+    static func load(key: String) -> Data? {
+        if let data = queue.sync(execute: { memory[key] }), isUsable(data) { return data }
+        guard let data = try? Data(contentsOf: fileURL(for: key)), isUsable(data) else { return nil }
+        queue.sync { memory[key] = data }
+        return data
+    }
+
+    static func save(_ data: Data, key: String) {
+        guard isUsable(data) else { return }
+        queue.sync { memory[key] = data }
+        try? data.write(to: fileURL(for: key), options: .atomic)
+    }
+
+    static func resolve(fresh: Data?, key: String) -> Data? {
+        if let fresh, isUsable(fresh) {
+            save(fresh, key: key)
+            return fresh
+        }
+        return load(key: key)
+    }
+}
+
 struct WidgetSnapshot: Codable {
     var title: String
     var primary: String
@@ -102,13 +183,21 @@ struct ImageEntry: TimelineEntry { let date: Date; let data: Data?; let darkData
 struct ImageProvider: TimelineProvider {
     let path: String
     let title: String
-    func placeholder(in context: Context) -> ImageEntry { ImageEntry(date: Date(), data: nil, darkData: nil, name: title) }
+    func placeholder(in context: Context) -> ImageEntry {
+        let family = context.family
+        return ImageEntry(date: Date(),
+                          data: WidgetImageStore.load(key: cacheKey(family: family, dark: false)),
+                          darkData: WidgetImageStore.load(key: cacheKey(family: family, dark: true)),
+                          name: title)
+    }
     func getSnapshot(in context: Context, completion: @escaping (ImageEntry) -> Void) {
         load(family: context.family, completion)
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<ImageEntry>) -> Void) {
         load(family: context.family) { entry in
-            completion(Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(60))))
+            // Keep a short cadence while the host is alive, but never blank the previous good frame.
+            let next = Date().addingTimeInterval(entry.data == nil && entry.darkData == nil ? 30 : 45)
+            completion(Timeline(entries: [entry], policy: .after(next)))
         }
     }
     private func size(for family: WidgetFamily) -> String {
@@ -117,6 +206,9 @@ struct ImageProvider: TimelineProvider {
         case .systemLarge: return "320&h=320"
         default: return "300&h=150"
         }
+    }
+    private func cacheKey(family: WidgetFamily, dark: Bool) -> String {
+        "image:" + path + ":" + size(for: family) + ":" + (dark ? "dark" : "light")
     }
     private func load(family: WidgetFamily = .systemMedium, _ completion: @escaping (ImageEntry) -> Void) {
         loadImage(family: family, dark: false) { light in
@@ -128,12 +220,17 @@ struct ImageProvider: TimelineProvider {
         }
     }
     private func loadImage(family: WidgetFamily, dark: Bool, _ completion: @escaping (Data?) -> Void) {
+        let key = cacheKey(family: family, dark: dark)
         let separator = path.contains("?") ? "&" : "?"
         guard let url = URL(string: "http://127.0.0.1:8788" + path + separator + "w=" + size(for: family) + "&scheme=" + (dark ? "dark" : "light")) else {
-            completion(nil); return
+            completion(WidgetImageStore.load(key: key)); return
         }
-        var request = URLRequest(url: url); request.timeoutInterval = 5
-        URLSession.shared.dataTask(with: request) { data, _, _ in completion(data) }.resume()
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 8
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            completion(WidgetImageStore.resolve(fresh: data, key: key))
+        }.resume()
     }
 }
 
@@ -215,36 +312,56 @@ struct PrinterSelectionIntent: WidgetConfigurationIntent {
 }
 struct PrinterEntry: TimelineEntry { let date: Date; let data: Data?; let darkData: Data?; let name: String }
 struct PrinterProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> PrinterEntry { PrinterEntry(date: Date(), data: nil, darkData: nil, name: "打印机") }
+    func placeholder(in context: Context) -> PrinterEntry {
+        PrinterEntry(date: Date(),
+                     data: WidgetImageStore.load(key: cacheKey(id: nil, family: context.family, dark: false)),
+                     darkData: WidgetImageStore.load(key: cacheKey(id: nil, family: context.family, dark: true)),
+                     name: "打印机")
+    }
     func snapshot(for configuration: PrinterSelectionIntent, in context: Context) async -> PrinterEntry {
         await load(configuration, family: context.family)
     }
     func timeline(for configuration: PrinterSelectionIntent, in context: Context) async -> Timeline<PrinterEntry> {
         let entry = await load(configuration, family: context.family)
-        return Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(60)))
+        let next = Date().addingTimeInterval(entry.data == nil && entry.darkData == nil ? 30 : 45)
+        return Timeline(entries: [entry], policy: .after(next))
+    }
+    private func dimensions(for family: WidgetFamily) -> String {
+        switch family {
+        case .systemSmall: return "w=150&h=150"
+        case .systemLarge: return "w=320&h=320"
+        default: return "w=300&h=150"
+        }
+    }
+    private func cacheKey(id: String?, family: WidgetFamily, dark: Bool) -> String {
+        "printer:" + (id ?? "default") + ":" + dimensions(for: family) + ":" + (dark ? "dark" : "light")
     }
     private func load(_ configuration: PrinterSelectionIntent, family: WidgetFamily) async -> PrinterEntry {
+        let printerID = configuration.printer?.id
         var base = "/widget/image/printer"
-        if let id = configuration.printer?.id, let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) {
+        if let id = printerID, let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) {
             base += "?id=\(encoded)&"
         } else {
             base += "?"
         }
-        let dimensions: String
-        switch family {
-        case .systemSmall: dimensions = "w=150&h=150"
-        case .systemLarge: dimensions = "w=320&h=320"
-        default: dimensions = "w=300&h=150"
-        }
+        let dims = dimensions(for: family)
         func image(dark: Bool) async -> Data? {
-            guard let url = URL(string: "http://127.0.0.1:8788" + base + dimensions + "&scheme=" + (dark ? "dark" : "light")) else { return nil }
-            return try? await URLSession.shared.data(from: url).0
+            let key = cacheKey(id: printerID, family: family, dark: dark)
+            guard let url = URL(string: "http://127.0.0.1:8788" + base + dims + "&scheme=" + (dark ? "dark" : "light")) else {
+                return WidgetImageStore.load(key: key)
+            }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 8
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            let fresh = try? await URLSession.shared.data(for: request).0
+            return WidgetImageStore.resolve(fresh: fresh, key: key)
         }
         return PrinterEntry(date: Date(), data: await image(dark: false),
                             darkData: await image(dark: true),
                             name: configuration.printer?.name ?? "打印机")
     }
 }
+
 struct PrinterWidgetView: View {
     let entry: PrinterEntry
     @Environment(\.colorScheme) private var colorScheme

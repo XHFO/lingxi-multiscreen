@@ -7454,23 +7454,43 @@ public func setClockTimeFormat(_ format: String) {
         let height = min(max(Double(query.first(where: { $0.name == "h" })?.value ?? "") ?? 360, 160), 900)
         let size = CGSize(width: width, height: height)
         let dark = query.first(where: { $0.name == "scheme" })?.value == "dark"
+        let cacheKey: String
         switch cleanPath {
         case "/widget/image/cloudflare":
-            guard let source = settings.cloudflareSources.first else { return nil }
-            return WidgetCardImageRenderer.png(
+            cacheKey = "cloudflare-\(Int(width))x\(Int(height))-\(dark ? "dark" : "light")"
+        case "/widget/image/home-assistant":
+            let sourceID = controlCenterDataSources().first(where: { $0.kind == .homeAssistant })?.id ?? "home-assistant"
+            cacheKey = "home-assistant-\(sourceID)-\(Int(width))x\(Int(height))-\(dark ? "dark" : "light")"
+        case "/widget/image/printer":
+            let sources = controlCenterDataSources().filter { $0.kind == .printer }
+            let source = sources.first(where: { requestedID == nil || $0.id == requestedID }) ?? sources.first
+            cacheKey = "printer-\(source?.id ?? requestedID ?? "default")-\(Int(width))x\(Int(height))-\(dark ? "dark" : "light")"
+        default:
+            return nil
+        }
+        let rendered: Data?
+        switch cleanPath {
+        case "/widget/image/cloudflare":
+            guard let source = settings.cloudflareSources.first else {
+                return cachedWidgetCardImage(key: cacheKey)
+            }
+            rendered = WidgetCardImageRenderer.png(
                 ControlCenterCloudflareContent(source: source,
                     themeAccent: CloudflareDisplaySettingsPolicy.themeAccent(for: settings))
-                    .background(dark ? Color(nsColor: .windowBackgroundColor) : Color.white)
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)),
                 size: size, dark: dark)
         case "/widget/image/home-assistant":
-            guard let source = controlCenterDataSources().first(where: { $0.kind == .homeAssistant }) else { return nil }
-            return WidgetCardImageRenderer.png(
+            guard let source = controlCenterDataSources().first(where: { $0.kind == .homeAssistant }) else {
+                return cachedWidgetCardImage(key: cacheKey)
+            }
+            rendered = WidgetCardImageRenderer.png(
                 ControlCenterHomeAssistantCard(model: self, source: source, height: size.height, action: {}),
                 size: size, dark: dark)
         case "/widget/image/printer":
             let sources = controlCenterDataSources().filter { $0.kind == .printer }
-            guard let source = sources.first(where: { requestedID == nil || $0.id == requestedID }) ?? sources.first else { return nil }
+            guard let source = sources.first(where: { requestedID == nil || $0.id == requestedID }) ?? sources.first else {
+                return cachedWidgetCardImage(key: cacheKey)
+            }
             var printerIDs = Set<UUID>()
             for item in sources {
                 if case .managedDevice(let id) = item.destination { printerIDs.insert(id) }
@@ -7484,13 +7504,71 @@ public func setClockTimeFormat(_ format: String) {
                 if live.camera != nil || live.task != nil { widgetPrinterPictures[id] = merged }
                 pictures = merged
             }
-            return WidgetCardImageRenderer.png(
+            rendered = WidgetCardImageRenderer.png(
                 ControlCenterPrinterCard(source: source,
                     snapshot: controlCenterPrinterSnapshot(for: source, pictures: pictures),
                     height: size.height, action: {}),
                 size: size, dark: dark)
         default:
             return nil
+        }
+        if let rendered, WidgetCardImageRenderer.isUsablePNG(rendered) {
+            storeWidgetCardImage(rendered, key: cacheKey)
+            return rendered
+        }
+        return cachedWidgetCardImage(key: cacheKey)
+    }
+
+    private func widgetCardImageCacheDirectory() -> URL {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
+        let folder = Bundle.main.bundleIdentifier == "com.lingxi.multiscreen.beta2" ? "LinxDisplayBeta2" : "LinxDisplay"
+        let root = support.appendingPathComponent(folder, isDirectory: true)
+            .appendingPathComponent("widget-card-cache", isDirectory: true)
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        return root
+    }
+
+    private func widgetCardImageCacheURL(key: String) -> URL {
+        let safe = key
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: ":", with: "_")
+            .replacingOccurrences(of: "?", with: "_")
+            .replacingOccurrences(of: "&", with: "_")
+        return widgetCardImageCacheDirectory().appendingPathComponent(safe + ".png")
+    }
+
+    private func storeWidgetCardImage(_ data: Data, key: String) {
+        try? data.write(to: widgetCardImageCacheURL(key: key), options: .atomic)
+    }
+
+    private func cachedWidgetCardImage(key: String) -> Data? {
+        let url = widgetCardImageCacheURL(key: key)
+        guard let data = try? Data(contentsOf: url), WidgetCardImageRenderer.isUsablePNG(data) else { return nil }
+        return data
+    }
+
+    /// Prefetch the desktop printer card snapshots so background widget refreshes
+    /// can reuse a real frame instead of a blank ImageRenderer result.
+    @MainActor
+    public func warmWidgetCardCaches() {
+        let sources = controlCenterDataSources().filter { $0.kind == .printer }
+        guard !sources.isEmpty else { return }
+        let sizes: [(Int, Int)] = [(150, 150), (300, 150), (320, 320)]
+        for source in sources {
+            for (width, height) in sizes {
+                for scheme in ["light", "dark"] {
+                    let path = "/widget/image/printer?id=\(source.id)&w=\(width)&h=\(height)&scheme=\(scheme)"
+                    _ = widgetCardImage(path: path)
+                }
+            }
+        }
+        if settings.cloudflareSources.first != nil {
+            for (width, height) in sizes {
+                for scheme in ["light", "dark"] {
+                    _ = widgetCardImage(path: "/widget/image/cloudflare?w=\(width)&h=\(height)&scheme=\(scheme)")
+                }
+            }
         }
     }
 

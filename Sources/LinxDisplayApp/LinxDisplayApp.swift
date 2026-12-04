@@ -76,7 +76,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         self.model = model
         model.startWidgetBridge()
         WidgetCenter.shared.reloadAllTimelines()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            MainActor.assumeIsolated {
+                model.warmWidgetCardCaches()
+            }
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+            MainActor.assumeIsolated {
+                model.warmWidgetCardCaches()
+            }
             WidgetCenter.shared.reloadAllTimelines()
         }
         model.onAppearanceChanged = { [weak self] in
@@ -279,10 +288,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 用户从「系统设置 → 输入监控」返回时，刷新授权状态并在需要时自动重连旋钮。
     func applicationDidBecomeActive(_ notification: Notification) {
-        WidgetCenter.shared.reloadAllTimelines()
         MainActor.assumeIsolated {
+            model?.warmWidgetCardCaches()
             model?.refreshInputMonitoringStatus()
         }
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    func applicationWillResignActive(_ notification: Notification) {
+        // Capture one last good frame before desktop widgets refresh against a
+        // backgrounded host, where ImageRenderer may return a blank card.
+        MainActor.assumeIsolated {
+            model?.warmWidgetCardCaches()
+        }
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// 安装全局快捷键（番茄钟 + 灵犀68 手动翻页）。
