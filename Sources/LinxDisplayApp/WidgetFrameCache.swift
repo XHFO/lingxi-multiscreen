@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import Foundation
 
 /// Shared last-good widget card frames for the host app and WidgetKit extension.
@@ -66,10 +67,31 @@ enum WidgetFrameCache {
         return cardKey(kind: kind, id: items["id"], width: width, height: height, dark: dark)
     }
 
+    /// Real user home, not the sandboxed container home.
+    /// WidgetKit extensions resolve FileManager.homeDirectoryForCurrentUser inside
+    /// their container, so host Application Support would be missed without this.
+    private static var realUserHome: URL {
+        if let pw = getpwuid(getuid()), let dir = pw.pointee.pw_dir {
+            return URL(fileURLWithPath: String(cString: dir), isDirectory: true)
+        }
+        if let home = ProcessInfo.processInfo.environment["HOME"], !home.isEmpty,
+           !home.contains("/Containers/") {
+            return URL(fileURLWithPath: home, isDirectory: true)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser
+    }
+
+    private static var isWidgetExtension: Bool {
+        (Bundle.main.bundleIdentifier ?? "").contains("widgets")
+    }
+
     private static var hostSupportDirectories: [URL] {
-        let home = FileManager.default.homeDirectoryForCurrentUser
+        // Always address the real user home. The widget entitlement
+        // temporary-exception.files.home-relative-read-only allows these reads.
         return ["LinxDisplayBeta2", "LinxDisplay"].map {
-            home.appendingPathComponent("Library/Application Support/\($0)/\(folderName)", isDirectory: true)
+            realUserHome
+                .appendingPathComponent("Library/Application Support/\($0)", isDirectory: true)
+                .appendingPathComponent(folderName, isDirectory: true)
         }
     }
 
@@ -86,17 +108,16 @@ enum WidgetFrameCache {
     }
 
     private static var readDirectories: [URL] {
+        // Host frames first (shared truth), then widget-local copies.
         hostSupportDirectories + [localDurableDirectory, localCacheDirectory]
     }
 
     private static var writeDirectories: [URL] {
-        // Host process can write Application Support; widget sandbox can write its own container paths.
-        var dirs: [URL] = [localDurableDirectory, localCacheDirectory]
-        let bundleID = Bundle.main.bundleIdentifier ?? ""
-        if !bundleID.contains("widgets") {
-            dirs = hostSupportDirectories + dirs
+        if isWidgetExtension {
+            // Widget can only reliably write inside its container.
+            return [localDurableDirectory, localCacheDirectory]
         }
-        return dirs
+        return hostSupportDirectories + [localDurableDirectory, localCacheDirectory]
     }
 
     private static func ensureDir(_ url: URL) {

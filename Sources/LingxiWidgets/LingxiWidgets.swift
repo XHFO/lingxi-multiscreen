@@ -117,7 +117,8 @@ struct ImageProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<ImageEntry>) -> Void) {
         load(family: context.family) { entry in
             // Keep a short cadence while the host is alive, but never blank the previous good frame.
-            let next = Date().addingTimeInterval(entry.data == nil && entry.darkData == nil ? 30 : 45)
+            let hasFrame = entry.data != nil || entry.darkData != nil
+            let next = Date().addingTimeInterval(hasFrame ? 180 : 30)
             completion(Timeline(entries: [entry], policy: .after(next)))
         }
     }
@@ -183,10 +184,14 @@ struct WidgetImageView: View {
         return image
     }
     var body: some View {
-        // Keep a non-clear foreground so macOS does not substitute a pure-white
-        // desktop placeholder when the widget is covered by other windows.
         ZStack {
-            if frameImage == nil {
+            if let image = frameImage {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+            } else {
                 widgetIdleChrome(title: entry.name.isEmpty ? "多屏灵犀" : entry.name,
                                  detail: "打开多屏灵犀以同步卡片")
             }
@@ -266,19 +271,21 @@ struct PrinterSelectionIntent: WidgetConfigurationIntent {
 struct PrinterEntry: TimelineEntry { let date: Date; let data: Data?; let darkData: Data?; let name: String }
 struct PrinterProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> PrinterEntry {
-        let light = WidgetFrameCache.load(key: cacheKey(id: nil, family: context.family, dark: false))
-            ?? WidgetFrameCache.load(key: WidgetFrameCache.cardKey(kind: "printer", id: nil, width: 320, height: 320, dark: false))
-        let dark = WidgetFrameCache.load(key: cacheKey(id: nil, family: context.family, dark: true))
-            ?? WidgetFrameCache.load(key: WidgetFrameCache.cardKey(kind: "printer", id: nil, width: 320, height: 320, dark: true))
-            ?? light
-        return PrinterEntry(date: Date(), data: light, darkData: dark ?? light, name: "打印机")
+        let family = context.family
+        let light = WidgetFrameCache.load(key: cacheKey(id: nil, family: family, dark: false))
+        let dark = WidgetFrameCache.load(key: cacheKey(id: nil, family: family, dark: true)) ?? light
+        return PrinterEntry(date: Date(), data: light, darkData: dark, name: "打印机")
     }
     func snapshot(for configuration: PrinterSelectionIntent, in context: Context) async -> PrinterEntry {
         await load(configuration, family: context.family)
     }
     func timeline(for configuration: PrinterSelectionIntent, in context: Context) async -> Timeline<PrinterEntry> {
         let entry = await load(configuration, family: context.family)
-        let next = Date().addingTimeInterval(entry.data == nil && entry.darkData == nil ? 30 : 45)
+        // Keep a good frame on screen longer when other apps cover the desktop.
+        // Frequent reloads while backgrounded were replacing a valid snapshot with
+        // an empty one and showing a blank board.
+        let hasFrame = entry.data != nil || entry.darkData != nil
+        let next = Date().addingTimeInterval(hasFrame ? 180 : 30)
         return Timeline(entries: [entry], policy: .after(next))
     }
     private func dimensions(for family: WidgetFamily) -> (width: Int, height: Int) {
@@ -334,11 +341,17 @@ struct PrinterWidgetView: View {
         return image
     }
     var body: some View {
-        // Content chrome only when the snapshot is missing. The card image itself
-        // is drawn in containerBackground so desktop occlusion cannot replace it
-        // with a pure-white system board.
+        // Draw the card both as content and as containerBackground. When other
+        // windows leave only a strip of desktop visible, macOS sometimes blanks
+        // one layer; duplicating the bitmap keeps title/progress/thumbnail visible.
         ZStack {
-            if frameImage == nil {
+            if let image = frameImage {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+            } else {
                 widgetPrinterIdleChrome(name: entry.name)
             }
         }
