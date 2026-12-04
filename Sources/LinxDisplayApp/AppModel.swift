@@ -7519,33 +7519,19 @@ public func setClockTimeFormat(_ format: String) {
         return cachedWidgetCardImage(key: cacheKey)
     }
 
-    private func widgetCardImageCacheDirectory() -> URL {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
-        let folder = Bundle.main.bundleIdentifier == "com.lingxi.multiscreen.beta2" ? "LinxDisplayBeta2" : "LinxDisplay"
-        let root = support.appendingPathComponent(folder, isDirectory: true)
-            .appendingPathComponent("widget-card-cache", isDirectory: true)
-        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        return root
-    }
-
-    private func widgetCardImageCacheURL(key: String) -> URL {
-        let safe = key
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: ":", with: "_")
-            .replacingOccurrences(of: "?", with: "_")
-            .replacingOccurrences(of: "&", with: "_")
-        return widgetCardImageCacheDirectory().appendingPathComponent(safe + ".png")
-    }
-
     private func storeWidgetCardImage(_ data: Data, key: String) {
-        try? data.write(to: widgetCardImageCacheURL(key: key), options: .atomic)
+        WidgetFrameCache.save(data, key: key)
     }
 
     private func cachedWidgetCardImage(key: String) -> Data? {
-        let url = widgetCardImageCacheURL(key: key)
-        guard let data = try? Data(contentsOf: url), WidgetCardImageRenderer.isUsablePNG(data) else { return nil }
-        return data
+        WidgetFrameCache.load(key: key)
+    }
+
+    /// Serve a previously rendered widget card without touching SwiftUI/ImageRenderer.
+    /// Used by the localhost bridge under background pressure.
+    nonisolated public static func cachedWidgetCardImageForBridge(path: String) -> Data? {
+        guard let key = WidgetFrameCache.cardKey(fromWidgetPath: path) else { return nil }
+        return WidgetFrameCache.load(key: key)
     }
 
     /// Prefetch the desktop printer card snapshots so background widget refreshes
@@ -7553,8 +7539,8 @@ public func setClockTimeFormat(_ format: String) {
     @MainActor
     public func warmWidgetCardCaches() {
         let sources = controlCenterDataSources().filter { $0.kind == .printer }
-        guard !sources.isEmpty else { return }
-        let sizes: [(Int, Int)] = [(150, 150), (300, 150), (320, 320)]
+        // Match WidgetKit families after host dimension clamping (min 160).
+        let sizes: [(Int, Int)] = [(160, 160), (300, 150), (320, 320)]
         for source in sources {
             for (width, height) in sizes {
                 for scheme in ["light", "dark"] {

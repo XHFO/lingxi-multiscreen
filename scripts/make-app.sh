@@ -312,7 +312,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 	<key>CFBundleShortVersionString</key>
 	<string>2.0.0</string>
 	<key>CFBundleVersion</key>
-	<string>89</string>
+	<string>90</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
 	<key>LSUIElement</key>
@@ -357,12 +357,12 @@ xattr -d com.apple.FinderInfo "$APP" 2>/dev/null || true
 xattr -d 'com.apple.fileprovider.fpfs#P' "$APP" 2>/dev/null || true
 # 嵌套可执行文件先单独签名，再签整个应用，避免 Gatekeeper 将刷机助手识别为未签名组件。
 codesign --force --sign "$CODESIGN_IDENTITY" "$APP/Contents/Resources/Firmware/lingxi-esptool"
-codesign --force --deep --sign "$CODESIGN_IDENTITY" "$APP"
+codesign --force --deep --sign "$CODESIGN_IDENTITY" --entitlements "$ROOT/Resources/LinxDisplay.entitlements" "$APP"
 # --deep 会重新签嵌套扩展并丢掉沙盒 entitlement；必须再单独签 appex，
 # 然后只重签外层应用以更新封条（不能再用 --deep）。
 if [ -d "$APP/Contents/PlugIns/LingxiWidgets.appex" ]; then
     codesign --force --sign "$CODESIGN_IDENTITY" --entitlements "$ROOT/Resources/LingxiWidgets.entitlements" "$APP/Contents/PlugIns/LingxiWidgets.appex"
-    codesign --force --sign "$CODESIGN_IDENTITY" "$APP"
+    codesign --force --sign "$CODESIGN_IDENTITY" --entitlements "$ROOT/Resources/LinxDisplay.entitlements" "$APP"
 fi
 codesign --verify --deep --strict "$APP"
 

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Network
 
@@ -34,6 +35,23 @@ final class WidgetBridgeServer {
             let parts = line.split(separator: " ")
             let fullPath = parts.count >= 2 ? String(parts[1]) : "/"
             let path = fullPath.split(separator: "?").first.map(String.init) ?? "/"
+
+            // Fast path: answer image widgets from shared disk without waiting on
+            // MainActor/ImageRenderer. Fresh frames are written whenever the host
+            // is active and warms caches; this keeps desktop cards filled while
+            // other apps are focused.
+            if path.hasPrefix("/widget/image/"),
+               let cached = AppModel.cachedWidgetCardImageForBridge(path: fullPath),
+               WidgetFrameCache.isUsable(cached) {
+                self.reply(connection, body: cached, contentType: "image/png")
+                // Best-effort refresh for the next hit while the app is active.
+                Task { @MainActor [weak self] in
+                    guard let model = self?.model, NSApp.isActive else { return }
+                    _ = model.widgetCardImage(path: fullPath)
+                }
+                return
+            }
+
             Task { @MainActor [weak self] in
                 guard let self, let model = self.model else { connection.cancel(); return }
                 let body: Data
@@ -45,7 +63,9 @@ final class WidgetBridgeServer {
                     body = model.widgetPrinterImagePNG(path: fullPath) ?? Data()
                     contentType = body.isEmpty ? "application/json" : "image/png"
                 } else if path.hasPrefix("/widget/image/") {
-                    body = model.widgetCardImage(path: fullPath) ?? Data()
+                    body = model.widgetCardImage(path: fullPath)
+                        ?? AppModel.cachedWidgetCardImageForBridge(path: fullPath)
+                        ?? Data()
                     contentType = body.isEmpty ? "application/json" : "image/png"
                 } else if path == "/widget/printers" {
                     body = model.widgetPrinterListJSON()
@@ -54,10 +74,15 @@ final class WidgetBridgeServer {
                     body = model.widgetSnapshotJSON(path: path)
                     contentType = "application/json; charset=utf-8"
                 }
-                let header = "HTTP/1.1 200 OK\r\nContent-Type: \(contentType)\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
-                var output = Data(header.utf8); output.append(body)
-                connection.send(content: output, completion: .contentProcessed { _ in connection.cancel() })
+                self.reply(connection, body: body, contentType: contentType)
             }
         }
+    }
+
+    private func reply(_ connection: NWConnection, body: Data, contentType: String) {
+        let header = "HTTP/1.1 200 OK\r\nContent-Type: \(contentType)\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+        var output = Data(header.utf8)
+        output.append(body)
+        connection.send(content: output, completion: .contentProcessed { _ in connection.cancel() })
     }
 }

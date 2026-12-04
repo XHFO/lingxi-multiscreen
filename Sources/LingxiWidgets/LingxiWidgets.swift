@@ -3,86 +3,7 @@ import AppKit
 import SwiftUI
 import WidgetKit
 
-/// Keep the last non-blank PNG so desktop widgets do not flash white when a refresh
-/// races the host app, a background render fails, or localhost briefly times out.
-enum WidgetImageStore {
-    private static var memory: [String: Data] = [:]
-    private static let queue = DispatchQueue(label: "com.lingxi.widget-image-store")
-
-    private static var directory: URL {
-        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        let url = base.appendingPathComponent("LingxiWidgetImages", isDirectory: true)
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        return url
-    }
-
-    private static func fileURL(for key: String) -> URL {
-        let safe = key
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: ":", with: "_")
-            .replacingOccurrences(of: "?", with: "_")
-            .replacingOccurrences(of: "&", with: "_")
-            .replacingOccurrences(of: "=", with: "_")
-        return directory.appendingPathComponent(safe + ".png")
-    }
-
-    static func isUsable(_ data: Data?) -> Bool {
-        guard let data, data.count >= 800 else { return false }
-        guard data.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) else { return false }
-        guard let image = NSImage(data: data), image.size.width >= 8, image.size.height >= 8 else { return false }
-        guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
-              let pixels = rep.bitmapData else { return true }
-        let width = rep.pixelsWide
-        let height = rep.pixelsHigh
-        let spp = rep.samplesPerPixel
-        guard width > 0, height > 0, spp >= 3 else { return true }
-        var samples = 0
-        var nearPaper = 0
-        var nearInk = 0
-        let stepX = max(1, width / 24)
-        let stepY = max(1, height / 24)
-        let rowBytes = rep.bytesPerRow
-        for y in stride(from: 0, to: height, by: stepY) {
-            let row = pixels.advanced(by: y * rowBytes)
-            for x in stride(from: 0, to: width, by: stepX) {
-                let px = row.advanced(by: x * spp)
-                let r = Int(px[0]), g = Int(px[1]), b = Int(px[2])
-                let a = spp >= 4 ? Int(px[3]) : 255
-                if a < 16 { continue }
-                samples += 1
-                let bright = (r + g + b) / 3
-                if r >= 245 && g >= 245 && b >= 245 { nearPaper += 1 }
-                else if bright <= 48 { nearInk += 1 }
-            }
-        }
-        guard samples > 0 else { return false }
-        if Double(nearPaper) / Double(samples) > 0.985 { return false }
-        if Double(nearInk) / Double(samples) > 0.985 { return false }
-        return true
-    }
-
-    static func load(key: String) -> Data? {
-        if let data = queue.sync(execute: { memory[key] }), isUsable(data) { return data }
-        guard let data = try? Data(contentsOf: fileURL(for: key)), isUsable(data) else { return nil }
-        queue.sync { memory[key] = data }
-        return data
-    }
-
-    static func save(_ data: Data, key: String) {
-        guard isUsable(data) else { return }
-        queue.sync { memory[key] = data }
-        try? data.write(to: fileURL(for: key), options: .atomic)
-    }
-
-    static func resolve(fresh: Data?, key: String) -> Data? {
-        if let fresh, isUsable(fresh) {
-            save(fresh, key: key)
-            return fresh
-        }
-        return load(key: key)
-    }
-}
+/// Desktop widgets keep the last non-blank PNG via WidgetFrameCache (App Group + local).
 
 struct WidgetSnapshot: Codable {
     var title: String
@@ -186,8 +107,8 @@ struct ImageProvider: TimelineProvider {
     func placeholder(in context: Context) -> ImageEntry {
         let family = context.family
         return ImageEntry(date: Date(),
-                          data: WidgetImageStore.load(key: cacheKey(family: family, dark: false)),
-                          darkData: WidgetImageStore.load(key: cacheKey(family: family, dark: true)),
+                          data: WidgetFrameCache.load(key: cacheKey(family: family, dark: false)),
+                          darkData: WidgetFrameCache.load(key: cacheKey(family: family, dark: true)),
                           name: title)
     }
     func getSnapshot(in context: Context, completion: @escaping (ImageEntry) -> Void) {
@@ -200,36 +121,53 @@ struct ImageProvider: TimelineProvider {
             completion(Timeline(entries: [entry], policy: .after(next)))
         }
     }
-    private func size(for family: WidgetFamily) -> String {
+    private func dimensions(for family: WidgetFamily) -> (width: Int, height: Int) {
         switch family {
-        case .systemSmall: return "150&h=150"
-        case .systemLarge: return "320&h=320"
-        default: return "300&h=150"
+        case .systemSmall: return (160, 160)
+        case .systemLarge: return (320, 320)
+        default: return (300, 150)
         }
     }
+    private func kindForPath() -> String {
+        if path.contains("printer") { return "printer" }
+        if path.contains("cloudflare") { return "cloudflare" }
+        if path.contains("home-assistant") { return "home-assistant" }
+        return "card"
+    }
     private func cacheKey(family: WidgetFamily, dark: Bool) -> String {
-        "image:" + path + ":" + size(for: family) + ":" + (dark ? "dark" : "light")
+        let dim = dimensions(for: family)
+        return WidgetFrameCache.cardKey(kind: kindForPath(), id: nil, width: dim.width, height: dim.height, dark: dark)
     }
     private func load(family: WidgetFamily = .systemMedium, _ completion: @escaping (ImageEntry) -> Void) {
+        // Seed from shared disk first so throttled refreshes never start blank.
+        let seeded = ImageEntry(date: Date(),
+                                data: WidgetFrameCache.load(key: cacheKey(family: family, dark: false)),
+                                darkData: WidgetFrameCache.load(key: cacheKey(family: family, dark: true)),
+                                name: title)
         loadImage(family: family, dark: false) { light in
             loadImage(family: family, dark: true) { dark in
                 DispatchQueue.main.async {
-                    completion(ImageEntry(date: Date(), data: light, darkData: dark, name: title))
+                    completion(ImageEntry(date: Date(),
+                                          data: light ?? seeded.data,
+                                          darkData: dark ?? seeded.darkData,
+                                          name: title))
                 }
             }
         }
     }
     private func loadImage(family: WidgetFamily, dark: Bool, _ completion: @escaping (Data?) -> Void) {
         let key = cacheKey(family: family, dark: dark)
+        let cached = WidgetFrameCache.load(key: key)
+        let dim = dimensions(for: family)
         let separator = path.contains("?") ? "&" : "?"
-        guard let url = URL(string: "http://127.0.0.1:8788" + path + separator + "w=" + size(for: family) + "&scheme=" + (dark ? "dark" : "light")) else {
-            completion(WidgetImageStore.load(key: key)); return
+        guard let url = URL(string: "http://127.0.0.1:8788" + path + separator + "w=\(dim.width)&h=\(dim.height)&scheme=" + (dark ? "dark" : "light")) else {
+            completion(cached); return
         }
         var request = URLRequest(url: url)
-        request.timeoutInterval = 8
+        request.timeoutInterval = 3.5
         request.cachePolicy = .reloadIgnoringLocalCacheData
         URLSession.shared.dataTask(with: request) { data, _, _ in
-            completion(WidgetImageStore.resolve(fresh: data, key: key))
+            completion(WidgetFrameCache.resolve(fresh: data, key: key) ?? cached)
         }.resume()
     }
 }
@@ -237,17 +175,27 @@ struct ImageProvider: TimelineProvider {
 struct WidgetImageView: View {
     let entry: ImageEntry
     @Environment(\.colorScheme) private var colorScheme
+    private var frameData: Data? {
+        (colorScheme == .dark ? entry.darkData : entry.data) ?? entry.data ?? entry.darkData
+    }
     var body: some View {
         Group {
-            if let data = (colorScheme == .dark ? entry.darkData : entry.data) ?? entry.data ?? entry.darkData,
-               let image = NSImage(data: data) {
-                Image(nsImage: image).resizable()
+            if let data = frameData, let image = NSImage(data: data), image.size.width > 1 {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Text("打开多屏灵犀").font(.headline).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .containerBackground(for: .widget) {
-            colorScheme == .dark ? Color(nsColor: .windowBackgroundColor) : Color.white
+            if frameData != nil {
+                Color.clear
+            } else {
+                colorScheme == .dark ? Color(nsColor: .windowBackgroundColor) : Color(nsColor: .controlBackgroundColor)
+            }
         }
     }
 }
@@ -313,10 +261,12 @@ struct PrinterSelectionIntent: WidgetConfigurationIntent {
 struct PrinterEntry: TimelineEntry { let date: Date; let data: Data?; let darkData: Data?; let name: String }
 struct PrinterProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> PrinterEntry {
-        PrinterEntry(date: Date(),
-                     data: WidgetImageStore.load(key: cacheKey(id: nil, family: context.family, dark: false)),
-                     darkData: WidgetImageStore.load(key: cacheKey(id: nil, family: context.family, dark: true)),
-                     name: "打印机")
+        let light = WidgetFrameCache.load(key: cacheKey(id: nil, family: context.family, dark: false))
+            ?? WidgetFrameCache.load(key: WidgetFrameCache.cardKey(kind: "printer", id: nil, width: 320, height: 320, dark: false))
+        let dark = WidgetFrameCache.load(key: cacheKey(id: nil, family: context.family, dark: true))
+            ?? WidgetFrameCache.load(key: WidgetFrameCache.cardKey(kind: "printer", id: nil, width: 320, height: 320, dark: true))
+            ?? light
+        return PrinterEntry(date: Date(), data: light, darkData: dark ?? light, name: "打印机")
     }
     func snapshot(for configuration: PrinterSelectionIntent, in context: Context) async -> PrinterEntry {
         await load(configuration, family: context.family)
@@ -326,59 +276,79 @@ struct PrinterProvider: AppIntentTimelineProvider {
         let next = Date().addingTimeInterval(entry.data == nil && entry.darkData == nil ? 30 : 45)
         return Timeline(entries: [entry], policy: .after(next))
     }
-    private func dimensions(for family: WidgetFamily) -> String {
+    private func dimensions(for family: WidgetFamily) -> (width: Int, height: Int) {
         switch family {
-        case .systemSmall: return "w=150&h=150"
-        case .systemLarge: return "w=320&h=320"
-        default: return "w=300&h=150"
+        case .systemSmall: return (160, 160)
+        case .systemLarge: return (320, 320)
+        default: return (300, 150)
         }
     }
     private func cacheKey(id: String?, family: WidgetFamily, dark: Bool) -> String {
-        "printer:" + (id ?? "default") + ":" + dimensions(for: family) + ":" + (dark ? "dark" : "light")
+        let dim = dimensions(for: family)
+        return WidgetFrameCache.cardKey(kind: "printer", id: id, width: dim.width, height: dim.height, dark: dark)
     }
     private func load(_ configuration: PrinterSelectionIntent, family: WidgetFamily) async -> PrinterEntry {
         let printerID = configuration.printer?.id
+        let name = configuration.printer?.name ?? "打印机"
+        let dim = dimensions(for: family)
+        // Disk-first: keep last high-refresh frame while other apps are focused.
+        let seededLight = WidgetFrameCache.load(key: cacheKey(id: printerID, family: family, dark: false))
+        let seededDark = WidgetFrameCache.load(key: cacheKey(id: printerID, family: family, dark: true))
         var base = "/widget/image/printer"
         if let id = printerID, let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) {
             base += "?id=\(encoded)&"
         } else {
             base += "?"
         }
-        let dims = dimensions(for: family)
-        func image(dark: Bool) async -> Data? {
+        func image(dark: Bool, seeded: Data?) async -> Data? {
             let key = cacheKey(id: printerID, family: family, dark: dark)
-            guard let url = URL(string: "http://127.0.0.1:8788" + base + dims + "&scheme=" + (dark ? "dark" : "light")) else {
-                return WidgetImageStore.load(key: key)
+            guard let url = URL(string: "http://127.0.0.1:8788" + base + "w=\(dim.width)&h=\(dim.height)&scheme=" + (dark ? "dark" : "light")) else {
+                return seeded ?? WidgetFrameCache.load(key: key)
             }
             var request = URLRequest(url: url)
-            request.timeoutInterval = 8
+            request.timeoutInterval = 3.5
             request.cachePolicy = .reloadIgnoringLocalCacheData
             let fresh = try? await URLSession.shared.data(for: request).0
-            return WidgetImageStore.resolve(fresh: fresh, key: key)
+            return WidgetFrameCache.resolve(fresh: fresh, key: key) ?? seeded ?? WidgetFrameCache.load(key: key)
         }
-        return PrinterEntry(date: Date(), data: await image(dark: false),
-                            darkData: await image(dark: true),
-                            name: configuration.printer?.name ?? "打印机")
+        return PrinterEntry(date: Date(),
+                            data: await image(dark: false, seeded: seededLight),
+                            darkData: await image(dark: true, seeded: seededDark),
+                            name: name)
     }
 }
 
 struct PrinterWidgetView: View {
     let entry: PrinterEntry
     @Environment(\.colorScheme) private var colorScheme
+    private var frameData: Data? {
+        (colorScheme == .dark ? entry.darkData : entry.data) ?? entry.data ?? entry.darkData
+    }
     var body: some View {
         Group {
-            if let data = (colorScheme == .dark ? entry.darkData : entry.data) ?? entry.data ?? entry.darkData,
-               let image = NSImage(data: data) {
-                Image(nsImage: image).resizable()
+            if let data = frameData, let image = NSImage(data: data), image.size.width > 1 {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     Text(entry.name).font(.headline)
-                    Text("打开多屏灵犀，或在编辑小组件中选择打印机").font(.caption).foregroundStyle(.secondary)
+                    Text("保持多屏灵犀运行以同步状态")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
                 }
+                .padding(12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .containerBackground(for: .widget) {
-            colorScheme == .dark ? Color(nsColor: .windowBackgroundColor) : Color.white
+            if frameData != nil {
+                Color.clear
+            } else {
+                colorScheme == .dark ? Color(nsColor: .windowBackgroundColor) : Color(nsColor: .controlBackgroundColor)
+            }
         }
     }
 }

@@ -296,12 +296,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillResignActive(_ notification: Notification) {
-        // Capture one last good frame before desktop widgets refresh against a
-        // backgrounded host, where ImageRenderer may return a blank card.
+        // Capture last good frames to Application Support, but do NOT force a
+        // WidgetKit reload here. Reloading while backgrounding races ImageRenderer
+        // and was replacing a good desktop snapshot with a blank white card.
         MainActor.assumeIsolated {
             model?.warmWidgetCardCaches()
         }
-        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// 安装全局快捷键（番茄钟 + 灵犀68 手动翻页）。
