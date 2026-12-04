@@ -201,19 +201,26 @@ struct ControlCenterPrinterCard: View {
     let snapshot: ControlCenterPrinterSnapshot?
     let height: CGFloat
     let action: () -> Void
+    @Environment(\.widgetRendering) private var widgetRendering
     @State private var hovering = false
     @State private var selectedPictureKind: ControlCenterPrinterSnapshot.PictureKind = .task
     private var accent: Color { snapshot?.accent ?? .accentColor }
 
     var body: some View {
         GeometryReader { geometry in
+            // Desktop widgets are short/square snapshots. Prefer a top-aligned
+            // layout that keeps copy, task thumbnail, and progress visible.
+            let widgetDense = widgetRendering
+                || geometry.size.height <= 200
+                || (geometry.size.width <= 360 && geometry.size.height <= 360)
             let wide = geometry.size.width >= 430
             let large = geometry.size.height >= 520
             let compact = geometry.size.height < 330
-            let inset: CGFloat = compact ? 14 : (large ? 24 : 20)
-            let gap: CGFloat = compact ? 8 : 12
+            let inset: CGFloat = widgetDense ? 10 : (compact ? 14 : (large ? 24 : 20))
+            let gap: CGFloat = widgetDense ? 6 : (compact ? 8 : 12)
             let contentWidth = geometry.size.width - inset * 2
-            let contentHeight = geometry.size.height - inset * 2 - 30 - gap * 2
+            let footerReserve: CGFloat = widgetDense ? 0 : 30
+            let contentHeight = geometry.size.height - inset * 2 - footerReserve - gap * (widgetDense ? 1 : 2)
             ZStack {
                 // Navigation and media controls are siblings, never nested
                 // buttons. Noninteractive presentation lets clicks pass through
@@ -229,9 +236,11 @@ struct ControlCenterPrinterCard: View {
                 .accessibilityIdentifier("control-center-printer-" + source.id)
 
                 VStack(alignment: .leading, spacing: gap) {
-                    header.printerCardPresentation()
+                    header(showChevron: !widgetDense).printerCardPresentation()
                     if let snapshot {
-                        if large {
+                        if widgetDense {
+                            widgetContent(snapshot, width: contentWidth, availableHeight: max(64, contentHeight))
+                        } else if large {
                             largeContent(snapshot, width: contentWidth, availableHeight: contentHeight)
                         } else if wide {
                             mediumContent(snapshot, width: contentWidth, availableHeight: contentHeight, compact: compact)
@@ -239,9 +248,11 @@ struct ControlCenterPrinterCard: View {
                             smallContent(snapshot, width: contentWidth, compact: compact)
                         }
                     } else {
-                        emptyContent.printerCardPresentation()
+                        emptyContent(widgetDense: widgetDense).printerCardPresentation()
                     }
-                    readingFooter.printerCardPresentation()
+                    if !widgetDense {
+                        readingFooter.printerCardPresentation()
+                    }
                 }
                 .padding(inset)
                 .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
@@ -253,13 +264,73 @@ struct ControlCenterPrinterCard: View {
         .accessibilityElement(children: .contain)
     }
 
-    private var header: some View {
-        HStack(spacing: 10) {
+    private func header(showChevron: Bool) -> some View {
+        HStack(spacing: 8) {
             Image(systemName: "printer.fill").foregroundStyle(accent)
-            Text(source.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+            Text(source.title).font(.system(size: widgetRendering ? 12 : 13, weight: .semibold)).lineLimit(1)
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(.tertiary)
+            if showChevron {
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(.tertiary)
+            } else if let snapshot, !snapshot.status.isEmpty {
+                Text(NSLocalizedString(snapshot.status, comment: "Printer status"))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .lineLimit(1)
+            }
         }
+    }
+
+    /// Widget / short-card layout: keep task copy, raise thumbnail + progress.
+    private func widgetContent(_ reading: ControlCenterPrinterSnapshot, width: CGFloat, availableHeight: CGFloat) -> some View {
+        let landscape = width >= availableHeight * 1.25
+        let thumbSide = landscape
+            ? min(max(58, availableHeight - 4), max(58, width * 0.34))
+            : min(max(52, availableHeight * 0.42), max(52, width * 0.40))
+        let taskPicture = reading.pictures.first(where: { $0.kind == .task }) ?? reading.pictures.first
+        return VStack(alignment: .leading, spacing: landscape ? 6 : 5) {
+            HStack(alignment: .center, spacing: 10) {
+                if let picture = taskPicture {
+                    ControlCenterPrinterPicture(picture: picture, accent: accent, side: thumbSide)
+                        .printerCardPresentation()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    if let task = reading.task {
+                        Text(task)
+                            .font(.system(size: landscape ? 13 : 12, weight: .semibold))
+                            .lineLimit(landscape ? 2 : 3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text(String(localized: "当前无任务名称"))
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        if reading.task != nil || reading.pictures.isEmpty {
+                            status(reading, compact: true)
+                        }
+                        Spacer(minLength: 4)
+                        percentage(reading, size: landscape ? 26 : 24)
+                    }
+                    if !landscape {
+                        progress(reading, compact: true, prominent: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .printerCardPresentation()
+            }
+            if landscape {
+                progress(reading, compact: true, prominent: true).printerCardPresentation()
+            }
+            if availableHeight > (landscape ? 96 : 118), !reading.metrics.isEmpty {
+                metrics(reading, limit: 2, columns: 2, compact: true).printerCardPresentation()
+            }
+            if let error = reading.error, availableHeight > 130 {
+                Text(error).font(.system(size: 10)).foregroundStyle(.red).lineLimit(1)
+                    .printerCardPresentation()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func smallContent(_ reading: ControlCenterPrinterSnapshot, width: CGFloat, compact: Bool) -> some View {
@@ -293,7 +364,7 @@ struct ControlCenterPrinterCard: View {
             metrics(reading, limit: 2, columns: 2, compact: compact).printerCardPresentation()
             error(reading, lines: 1).printerCardPresentation()
             pictureNotice(reading).printerCardPresentation()
-        }.frame(maxHeight: .infinity, alignment: .center)
+        }.frame(maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func mediumContent(_ reading: ControlCenterPrinterSnapshot, width: CGFloat,
@@ -319,7 +390,7 @@ struct ControlCenterPrinterCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .printerCardPresentation()
-        }.frame(maxHeight: .infinity, alignment: .center)
+        }.frame(maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func largeContent(_ reading: ControlCenterPrinterSnapshot, width: CGFloat,
@@ -376,7 +447,7 @@ struct ControlCenterPrinterCard: View {
         }
     }
 
-    private func progress(_ reading: ControlCenterPrinterSnapshot, compact: Bool = false) -> some View {
+    private func progress(_ reading: ControlCenterPrinterSnapshot, compact: Bool = false, prominent: Bool = false) -> some View {
         Group {
             if let progress = reading.progress {
                 GeometryReader { geometry in
@@ -384,7 +455,9 @@ struct ControlCenterPrinterCard: View {
                         .overlay(alignment: .leading) {
                             Capsule().fill(accent).frame(width: geometry.size.width * progress)
                         }
-                }.frame(height: compact ? 5 : 7).accessibilityHidden(true)
+                }
+                .frame(height: prominent ? (compact ? 8 : 10) : (compact ? 5 : 7))
+                .accessibilityHidden(true)
             }
         }
     }
@@ -463,14 +536,24 @@ struct ControlCenterPrinterCard: View {
         }
     }
 
-    private var emptyContent: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Image(systemName: "printer").font(.system(size: 42, weight: .light)).foregroundStyle(.tertiary)
+    private func emptyContent(widgetDense: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: widgetDense ? 6 : 14) {
+            if !widgetDense {
+                Image(systemName: "printer").font(.system(size: 42, weight: .light)).foregroundStyle(.tertiary)
+            }
             Text(source.previewError == nil ? String(localized: "等待打印机读数") : String(localized: "连接失败"))
-                .font(.title3.weight(.semibold))
+                .font(widgetDense ? .system(size: 13, weight: .semibold) : .title3.weight(.semibold))
             Text(source.previewError ?? String(localized: "连接数据源后显示状态、任务与进度"))
-                .font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
-        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .font(widgetDense ? .system(size: 11) : .subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(widgetDense ? 3 : 3)
+            if widgetDense {
+                Text(String(localized: "保留任务名称、进度与缩略图需要多屏灵犀保持运行"))
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(2)
+            }
+        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var readingFooter: some View {

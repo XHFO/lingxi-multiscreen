@@ -332,15 +332,17 @@ struct PrinterWidgetView: View {
                     .scaledToFill()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                VStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(entry.name).font(.headline)
-                    Text("保持多屏灵犀运行以同步状态")
+                    Text("任务进度与缩略图待同步")
+                        .font(.subheadline.weight(.semibold))
+                    Text("保持多屏灵犀运行后，这里会继续显示任务名称、进度条和封面")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(12)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
         .containerBackground(for: .widget) {
