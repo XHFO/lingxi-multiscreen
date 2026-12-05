@@ -6698,6 +6698,12 @@ Task { @MainActor in
             print("DeepSeek：\(passed) 项通过，\(failures.count) 项失败")
             exit(failures.isEmpty ? 0 : 1)
         }
+        if CommandLine.arguments.contains("--ai-status-only") {
+            try testAIStatus()
+            failures.forEach { print("失败：\($0)") }
+            print("AI 状态：\(passed) 项通过，\(failures.count) 项失败")
+            exit(failures.isEmpty ? 0 : 1)
+        }
         if CommandLine.arguments.contains("--liquid-glass-only") {
             try await testLiquidGlassRendering()
             failures.forEach { print("失败：\($0)") }
@@ -6719,6 +6725,7 @@ Task { @MainActor in
         try testMigration()
         try testQuotaParse()
         try await testDeepSeek()
+        try testAIStatus()
         await testQuotaLiveFetch()
         testEndpointBuilder()
         testAppearanceColors()

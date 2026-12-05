@@ -8,6 +8,7 @@ import ImageIO
 import LinxDisplayCore
 import SwiftUI
 import UniformTypeIdentifiers
+import WidgetKit
 
 /// 设备管理页复用的 Bambu 实体目录。只在 HA 全量实体列表变化时构建一次，
 /// 避免 SwiftUI 每次刷新、每台打印机都重新筛选和排序完整实体池。
@@ -3797,6 +3798,21 @@ public final class AppModel: ObservableObject {
             return try AIMacScreenSupport.render(settings: previewConfig,
                                                  system: snapshot, now: now,
                 c6FlipClock: settings.devices.first { $0.id == deviceID }?.type == .c6Screen)
+        case .aiAgentStatus:
+            let dark = settings.softwareIsDark
+            let palette = ScreenThemes.resolved(
+                theme: settings.cardTheme,
+                backgroundTone: dark ? .dark : .light,
+                customBackgroundHex: nil,
+                accentTone: settings.accentTone,
+                customAccentHex: settings.customAccentHex,
+                softwareIsDark: dark,
+                renderingMode: settings.cardRenderingMode)
+            return ScreenRenderer.renderSquareAIAgentStatus(
+                AIStatusPresentation(entries: aiStatusEntries),
+                colors: palette,
+                width: AIMacScreenSupport.frameSize,
+                height: AIMacScreenSupport.frameSize)
         case .deviceCanvas:
             // AI Mac 的设备画板走上层 canvas 分支；通用卡片列表不会暴露这一配方。
             throw AIMacScreenSupportError.encodeFailed
@@ -3868,7 +3884,8 @@ public final class AppModel: ObservableObject {
                 showBambuCamera: true,
                 nowPlayingSmartBackground: mode == .nowPlaying,
                 nowPlayingShowCover: mode == .nowPlaying,
-                readingExcerpt: readingExcerptCard(for: deviceID))
+                readingExcerpt: readingExcerptCard(for: deviceID),
+                aiStatus: AIStatusPresentation(entries: aiStatusEntries))
         }
     }
 
@@ -5933,6 +5950,9 @@ public final class AppModel: ObservableObject {
         case .aiMacClock:
             // AI Mac 专属卡片不会成为灵犀 68 的活动模式；异常旧值仅保持预览。
             renderPreviewIfDue(now: now)
+        case .aiAgentStatus:
+            startAIStatusMonitoring()
+            await refreshPreviewOrPush(now: now)
         }
         // 用量数据统一调取：任一画板（键盘/先知/摘录）含 Codex 或千问额度模块时，
         // 按统一刷新周期（codexRefreshSeconds）并行拉取一次，供所有功能共享（避免各自重复调用）
@@ -7286,6 +7306,9 @@ public func setClockTimeFormat(_ format: String) {
         case .aiMacClock:
             // 仅供 AI Mac 卡片目录使用，不进入灵犀 68 的模式激活路径。
             break
+        case .aiAgentStatus:
+            startAIStatusMonitoring()
+            await push(force: true)
         }
     }
 
@@ -7580,7 +7603,13 @@ public func setClockTimeFormat(_ format: String) {
         case "/widget/codex":
             let p = usage.isAvailable ? "\(usage.remainingPercent)%" : "—"
             let reset = usage.resetDate.map { DateFormatter.localizedString(from: $0, dateStyle: .short, timeStyle: .short) } ?? "未读取"
-            return payload("Codex 用量", p, usage.windowTitle, usage.planType ?? "重置：\(reset)",
+            let source = usage.sourceName ?? "Codex"
+            let plan = usage.planType ?? "官方"
+            var detail = "\(plan) · 重置 \(reset)"
+            if let value = usage.remainingValue, let unit = usage.usageUnit, unit != "%" {
+                detail = "\(String(format: "%.0f", value)) \(unit) · \(detail)"
+            }
+            return payload("Codex 用量", p, "\(source) · \(usage.windowTitle)", detail,
                            Double(usage.remainingPercent) / 100, usage.isAvailable ? "blue" : "gray")
         case "/widget/system":
             return payload("系统监控", String(format: "%.0f%%", system.cpuPercent), "CPU",
@@ -7612,14 +7641,21 @@ public func setClockTimeFormat(_ format: String) {
         case "/widget/qwen":
             let q = qwenQuota
             let used = q.percentageUsed ?? 0
+            let subtitle = q.available
+                ? "\(q.plan ?? "千问办公") · 已用 \(String(format: "%.0f", q.usedCredits))"
+                : "未读取"
             return payload("千问办公额度", q.available ? String(format: "%.0f", q.remainingCredits) : "—",
-                           q.unit, q.available ? (q.plan ?? "剩余额度") : "未读取",
+                           subtitle, q.available ? "剩余 \(q.unit)" : "打开多屏灵犀刷新",
                            q.available ? max(0, min(1, 1 - used / 100)) : 0,
                            q.available ? "blue" : "gray")
         case "/widget/grok":
             let g = grokBotUsage
             let pct = g.remainingPercent.map { "\($0)%" } ?? "—"
-            return payload("Grok Bot", pct, g.planLabel ?? "每周额度", g.message,
+            let reset = g.resetDate.map { DateFormatter.localizedString(from: $0, dateStyle: .short, timeStyle: .short) }
+            let detail = [g.message.isEmpty ? nil : g.message, reset.map { "重置 \($0)" }]
+                .compactMap { $0 }.joined(separator: " · ")
+            return payload("Grok Bot", pct, g.planLabel ?? "每周额度",
+                           detail.isEmpty ? "Grok Bot 用量" : detail,
                            Double(g.remainingPercent ?? 0) / 100,
                            g.state == .live ? "green" : "gray")
         case "/widget/sspai":
@@ -7734,13 +7770,30 @@ public func setClockTimeFormat(_ format: String) {
             ]
             return (try? JSONSerialization.data(withJSONObject: dict)) ?? Data("{}".utf8)
         case "/widget/ai-status":
-            if let first = aiStatusEntries.first {
-                return payload("AI 状态", first.state.title, first.source,
-                               first.task.isEmpty ? first.message : first.task,
-                               first.state == .running || first.state == .approval ? 1 : 0.4,
-                               first.state == .error ? "red" : first.state == .approval ? "orange" : "green")
+            let presentation = AIStatusPresentation(entries: aiStatusEntries)
+            if let first = presentation.primary {
+                return payload("AI 状态", first.primary, first.secondary, first.detail,
+                               first.progress ?? 0, first.accent)
             }
-            return payload("AI 状态", "空闲", "Codex / 本机 hook", "暂无活动任务", 0, "gray")
+            return payload("AI 状态", "待命", "Codex / 本机 hook", "暂无活动任务", 0, "gray")
+        case "/widget/ai-status-data":
+            let presentation = AIStatusPresentation(entries: aiStatusEntries)
+            let entries = presentation.rows.map { row -> [String: Any] in
+                var dict = row.entry.dictionary
+                dict["primary"] = row.primary
+                dict["secondary"] = row.secondary
+                dict["detail"] = row.detail
+                dict["accent"] = row.accent
+                if let progress = row.progress { dict["displayProgress"] = progress }
+                return dict
+            }
+            let dict: [String: Any] = [
+                "summary": presentation.summary,
+                "activeCount": presentation.activeCount,
+                "updatedAt": Date().timeIntervalSince1970,
+                "entries": entries
+            ]
+            return (try? JSONSerialization.data(withJSONObject: dict)) ?? Data("{}".utf8)
         default:
             return payload("多屏灵犀", "—", "未知卡片", "", 0, "gray")
         }
@@ -7761,17 +7814,31 @@ public func setClockTimeFormat(_ format: String) {
             if self.aiStatusHookEntries.count > 20 {
                 self.aiStatusHookEntries.removeFirst(self.aiStatusHookEntries.count - 20)
             }
+            self.reloadAIStatusWidgets()
         }
         aiStatusTask = Task { @MainActor [weak self] in
+            var lastSignature = ""
             while !Task.isCancelled {
                 guard let self else { return }
                 let entry = await Task.detached(priority: .utility) {
                     AIStatusReader.readCodex()
                 }.value
                 if let entry { self.aiStatusAuto = entry }
+                let signature = self.aiStatusEntries.map {
+                    let progress = $0.progress.map { String(format: "%.3f", $0) } ?? "-"
+                    return "\($0.source):\($0.state.rawValue):\($0.task):\(progress):\($0.model ?? ""):\($0.message):\($0.updatedAt.timeIntervalSince1970)"
+                }.joined(separator: "|")
+                if signature != lastSignature {
+                    lastSignature = signature
+                    self.reloadAIStatusWidgets()
+                }
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
             }
         }
+    }
+
+    private func reloadAIStatusWidgets() {
+        WidgetCenter.shared.reloadTimelines(ofKind: "LingxiAIStatus")
     }
 
     /// 合并 Codex 自动状态和 hook 上报；同一来源以更新时间较新的为准。
@@ -8990,6 +9057,15 @@ public func setClockTimeFormat(_ format: String) {
                     renderPreview()
                     status = failures.isEmpty ? "数据已刷新" : failures.joined(separator: "；")
                 }
+            case .aiAgentStatus:
+                startAIStatusMonitoring()
+                lastRefresh = "最后刷新：\(Self.formatNow())"
+                if upload {
+                    try await uploadRendered(force: forceUpload)
+                } else {
+                    renderPreview()
+                    status = "数据已刷新"
+                }
             case .nowPlaying:
                 nowPlaying = try await nowPlayingClient.fetch()
                 lastRefresh = "最后刷新：\(Self.formatNow())"
@@ -9022,7 +9098,7 @@ public func setClockTimeFormat(_ format: String) {
     }
 
     public func refresh() async {
-        if settings.displayMode == .codex || settings.displayMode == .qwenWork || settings.displayMode == .grokBot || settings.displayMode == .deepSeek {
+        if settings.displayMode == .codex || settings.displayMode == .qwenWork || settings.displayMode == .grokBot || settings.displayMode == .deepSeek || settings.displayMode == .aiAgentStatus {
             await refreshData(upload: false, forceUpload: false)
         } else if settings.displayMode == .nowPlaying {
             do {
@@ -9075,7 +9151,7 @@ public func setClockTimeFormat(_ format: String) {
     // MARK: - 推送
 
     public func pushNow() async {
-        if settings.displayMode == .codex || settings.displayMode == .qwenWork || settings.displayMode == .grokBot || settings.displayMode == .deepSeek {
+        if settings.displayMode == .codex || settings.displayMode == .qwenWork || settings.displayMode == .grokBot || settings.displayMode == .deepSeek || settings.displayMode == .aiAgentStatus {
             await refreshData(upload: true, forceUpload: true)
         } else {
             await push(force: true)
@@ -13114,6 +13190,9 @@ public func setClockTimeFormat(_ format: String) {
                                                        lyricsOnly: linked)
         case .codex:
             return try ScreenRenderer.renderUsage(usage, settings: settings)
+        case .aiAgentStatus:
+            return try ScreenRenderer.renderAIAgentStatus(
+                AIStatusPresentation(entries: aiStatusEntries), settings: settings)
         case .canvas:
             return try ScreenRenderer.renderCanvas(
                 modules: settings.canvasModuleList, system: system,
@@ -13127,7 +13206,8 @@ public func setClockTimeFormat(_ format: String) {
                     : haSnapshot.selecting(entityIDs: settings.canvasHAEntityIDs),
                 formlabsItems: formlabsCanvasItems(),
                 artworkImage: cachedArtworkImage(for: nowPlaying.artwork),
-                readingExcerpt: readingExcerptCard(for: previewKeyboardID ?? activeDeviceID(for: .keyboard)))
+                readingExcerpt: readingExcerptCard(for: previewKeyboardID ?? activeDeviceID(for: .keyboard)),
+                aiStatus: AIStatusPresentation(entries: aiStatusEntries))
         case .aiMacClock:
             // 若损坏的旧设置把专属模式写到键盘，安全回退为系统监控画面。
             return try ScreenRenderer.renderSystem(system, history: monitor.networkHistory,

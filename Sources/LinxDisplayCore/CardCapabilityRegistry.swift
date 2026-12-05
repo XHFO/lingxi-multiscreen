@@ -32,6 +32,8 @@ public enum CardRenderRecipe: Equatable {
     /// 设备自行逐秒绘制；主应用仅生成软件预览和发送模式/校时指令。
     case nativeClock
     case deviceCanvas
+    /// AI Agent 工作状态卡片（共享 AIStatusPresentation）。
+    case aiAgentStatus
 }
 
 /// 一张功能卡片的完整能力描述。侧栏、卡片管理、轮播和渲染都读取这里，
@@ -94,7 +96,8 @@ public enum CardCapabilityRegistry {
         .init(mode: .weather, recipe: .modules([.weather])),
         .init(mode: .grokBot, recipe: .modules([.grokBot]), requirements: [.quotas]),
         .init(mode: .deepSeek, recipe: .modules([.deepSeek]), requirements: [.quotas]),
-        .init(mode: .cloudflare, recipe: .modules([.cloudflare]))
+        .init(mode: .cloudflare, recipe: .modules([.cloudflare])),
+        .init(mode: .aiAgentStatus, recipe: .aiAgentStatus)
     ]
 
     private static let byMode = Dictionary(uniqueKeysWithValues: all.map { ($0.mode, $0) })

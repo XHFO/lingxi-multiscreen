@@ -4,7 +4,8 @@ import Network
 
 /// 本机 AI 状态上报端点：
 /// `POST http://127.0.0.1:8765/ai-status`
-/// `{"source":"Codex","state":"approval","task":"…","message":"…"}`
+/// `{"source":"Cursor","state":"running","task":"…","message":"…","progress":0.4,"model":"…","detail":"…"}`
+/// 规范来源名：`Codex` / `Cursor` / `Qwen` / `Grok` / `DeepSeek`。
 /// 只服务于同一台 Mac 上的 AI 工具/hook，不接收局域网请求以外的配置。
 final class AIStatusHTTPServer {
     static let port: UInt16 = 8765

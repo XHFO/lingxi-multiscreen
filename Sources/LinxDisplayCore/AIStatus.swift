@@ -25,34 +25,76 @@ public enum AIStatusState: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// 规范来源名：`Codex` / `Cursor` / `Qwen` / `Grok` / `DeepSeek` 等。
+/// 除 Codex 本机 SQLite 外，其它服务通过本机 hook 上报。
 public struct AIStatusEntry: Identifiable, Equatable, Sendable {
     public var source: String
     public var task: String
     public var state: AIStatusState
     public var message: String
     public var updatedAt: Date
+    public var progress: Double?
+    public var model: String?
+    public var detail: String?
+    public var quotaHint: String?
 
     public var id: String { source }
 
     public init(source: String, task: String = "", state: AIStatusState,
-                message: String = "", updatedAt: Date = Date()) {
+                message: String = "", updatedAt: Date = Date(),
+                progress: Double? = nil, model: String? = nil,
+                detail: String? = nil, quotaHint: String? = nil) {
         self.source = source
         self.task = task
         self.state = state
         self.message = message
         self.updatedAt = updatedAt
+        self.progress = progress.map { min(max($0, 0), 1) }
+        self.model = model
+        self.detail = detail
+        self.quotaHint = quotaHint
     }
 
     /// 本地 hook 上报 JSON。
+    /// 示例：`{"source":"Cursor","state":"running","task":"…","message":"…","progress":0.4,"model":"…","detail":"…"}`
     public init?(json: [String: Any], now: Date = Date()) {
         guard let source = json["source"] as? String, !source.isEmpty,
               let raw = json["state"] as? String,
               let state = AIStatusState(rawValue: raw.lowercased()) else { return nil }
+        let progress: Double?
+        if let number = json["progress"] as? Double {
+            progress = number
+        } else if let number = json["progress"] as? Int {
+            progress = Double(number)
+        } else if let number = json["progress"] as? NSNumber {
+            progress = number.doubleValue
+        } else {
+            progress = nil
+        }
         self.init(source: source,
                   task: (json["task"] as? String) ?? "",
                   state: state,
                   message: (json["message"] as? String) ?? "",
-                  updatedAt: now)
+                  updatedAt: now,
+                  progress: progress,
+                  model: json["model"] as? String,
+                  detail: json["detail"] as? String,
+                  quotaHint: json["quotaHint"] as? String)
+    }
+
+    public var dictionary: [String: Any] {
+        var dict: [String: Any] = [
+            "source": source,
+            "task": task,
+            "state": state.rawValue,
+            "message": message,
+            "updatedAt": updatedAt.timeIntervalSince1970
+        ]
+        if let progress { dict["progress"] = progress }
+        if let model, !model.isEmpty { dict["model"] = model }
+        if let detail, !detail.isEmpty { dict["detail"] = detail }
+        if let quotaHint, !quotaHint.isEmpty { dict["quotaHint"] = quotaHint }
+        return dict
     }
 }
 
