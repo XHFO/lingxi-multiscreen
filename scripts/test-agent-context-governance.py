@@ -89,6 +89,14 @@ def main() -> int:
     readme_size = (ROOT / "README.md").stat().st_size
     check(readme_size <= 48_000, f"README.md too large ({readme_size})")
 
+    startup = read("Sources/LinxDisplayApp/StartupManager.swift")
+    check("com.lingxi.multiscreen.beta2.login" in startup, "StartupManager label must match beta2 bundle family")
+    check('"/usr/bin/open"' in startup and '"-g"' in startup, "login agent must open app in background with -g")
+    check("--launch-at-login" in startup, "login agent must pass --launch-at-login")
+    app = read("Sources/LinxDisplayApp/LinxDisplayApp.swift")
+    check("launchedAtLoginInBackground" in app and "StartupManager.launchArgument" in app,
+          "app launch must skip main window for login background starts")
+
     if failures:
         print("FAIL agent-context governance:")
         for item in failures:

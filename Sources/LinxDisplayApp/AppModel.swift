@@ -12883,7 +12883,7 @@ public func setClockTimeFormat(_ format: String) {
             try startup.setEnabled(enabled)
             settings.startWithSystem = enabled
             persistSettings()
-            status = enabled ? "已启用登录时自动启动" : "已关闭登录时自动启动"
+            status = enabled ? "已启用开机后后台运行" : "已关闭开机后后台运行"
         } catch {
             status = Self.friendly(error)
         }

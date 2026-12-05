@@ -8754,7 +8754,16 @@ struct SettingsView: View {
             }
         }
         Section {
-            Toggle("登录时自动启动", isOn: model.startWithSystemBinding)
+            Toggle(isOn: model.startWithSystemBinding) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("开机后在后台运行")
+                    Text("登录 macOS 后自动启动菜单栏服务，不弹出主窗口；可随时从菜单栏图标打开面板。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityLabel("开机后在后台运行")
             HStack {
                 LabeledContent("辅助功能", value: model.accessibilityGranted ? "已授权" : "未授权")
                 Button("打开设置") { model.openAccessibilitySettings() }
@@ -8767,8 +8776,8 @@ struct SettingsView: View {
             }
         } header: {
             HStack(spacing: 4) {
-                Text("系统权限")
-                HelpIcon(text: "全局快捷键：⌃⌥Space 开始/暂停 · ⌃⌥→ 跳过 · ⌃⌥⌫ 重置。快捷键在系统范围内生效，无需额外权限。")
+                Text("启动与系统权限")
+                HelpIcon(text: "「开机后在后台运行」写入当前用户的登录启动项，登录后仅保持菜单栏与设备服务，不自动打开设置窗口。全局快捷键：⌃⌥Space 开始/暂停 · ⌃⌥→ 跳过 · ⌃⌥⌫ 重置。")
             }
         }
         Section {

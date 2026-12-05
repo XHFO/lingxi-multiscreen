@@ -102,9 +102,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let locked = session?["CGSSessionScreenIsLocked"] as? Bool ?? false
             await model.reconcileAIMacPowerAfterLaunch(systemLocked: locked)
         }
-        openMainWindow()
-        NSApp.activate(ignoringOtherApps: true)
+        // Login LaunchAgent uses `open -g ... --args --launch-at-login` so the
+        // menu-bar agent stays in the background without popping the settings window.
+        if Self.launchedAtLoginInBackground {
+            NSApp.setActivationPolicy(.accessory)
+        } else {
+            openMainWindow()
+            NSApp.activate(ignoringOtherApps: true)
+        }
         UIAuditCapture.runIfRequested()
+    }
+
+    private static var launchedAtLoginInBackground: Bool {
+        CommandLine.arguments.contains(StartupManager.launchArgument)
     }
 
     /// 挂载标准「编辑」菜单（LSUIElement 应用无系统菜单栏，若不挂载，
