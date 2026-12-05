@@ -1,0 +1,1086 @@
+{
+  "preregistered_rule": "median(larger) >= median(smaller) + 2 else discard larger",
+  "scorecard": {
+    "T1_widget_desktop_blank": {
+      "A_full": {
+        "scores": [
+          6,
+          6,
+          6
+        ],
+        "median": 6.0,
+        "mean": 6
+      },
+      "B_domain": {
+        "scores": [
+          7,
+          7,
+          7
+        ],
+        "median": 7.0,
+        "mean": 7
+      },
+      "C_minimal": {
+        "scores": [
+          7,
+          7,
+          7
+        ],
+        "median": 7.0,
+        "mean": 7
+      }
+    },
+    "T2_map_asset_integrity": {
+      "A_full": {
+        "scores": [
+          6,
+          6,
+          6
+        ],
+        "median": 6.0,
+        "mean": 6
+      },
+      "B_domain": {
+        "scores": [
+          7,
+          7,
+          7
+        ],
+        "median": 7.0,
+        "mean": 7
+      },
+      "C_minimal": {
+        "scores": [
+          7,
+          7,
+          7
+        ],
+        "median": 7.0,
+        "mean": 7
+      }
+    }
+  },
+  "decisions": [
+    {
+      "task": "T1_widget_desktop_blank",
+      "median_A": 6.0,
+      "median_B": 7.0,
+      "median_C": 7.0,
+      "keep_A_over_B": false,
+      "keep_A_over_C": false,
+      "keep_B_over_C": false,
+      "action": "discard_A_and_B_keep_C"
+    },
+    {
+      "task": "T2_map_asset_integrity",
+      "median_A": 6.0,
+      "median_B": 7.0,
+      "median_C": 7.0,
+      "keep_A_over_B": false,
+      "keep_A_over_C": false,
+      "keep_B_over_C": false,
+      "action": "discard_A_and_B_keep_C"
+    }
+  ],
+  "trials": [
+    {
+      "task": "T1_widget_desktop_blank",
+      "condition": "A_full",
+      "repeat": 1,
+      "score": 6,
+      "opened_files": [
+        "README.md",
+        "Tools/FormlabsC6Firmware/README.md",
+        "Tools/FormlabsDashboardTests/README.md",
+        "Tools/Lingxi68KnobTester/README.md",
+        "Tools/M5ControllerFirmware/README.md",
+        "Tools/WaveshareC6Firmware/README.md",
+        "Tools/WaveshareC6Firmware/history/TESTING.md",
+        "docs/AI_MAC_SCREEN_EXPERIMENT.md",
+        "docs/CLOUDFLARE-ANALYTICS.md",
+        "docs/CLOUDFLARE-WORLD-MAP.md",
+        "docs/DEEPSEEK-USAGE.md",
+        "docs/I18N_PICO_ALIGNMENT.md",
+        "docs/PICO-DATA-BOARD-DEV71.md",
+        "docs/PICO-DESKTOP-CONSOLE.md",
+        "docs/READ-PICO-MANAGER.md",
+        "docs/README.md",
+        "docs/history/2.0-PROGRESS.md",
+        "docs/history/C6-SINGLE-BUTTON-PLAN.md",
+        "docs/history/C6-STANDALONE-2.0.md",
+        "docs/history/C6-UI-CONSISTENCY.md",
+        "docs/history/releases/v1.5.4.md",
+        "docs/history/releases/v1.5.5.md",
+        "docs/history/screens/1.5.4/README.md",
+        "docs/liquid-glass-rendering.md"
+      ],
+      "opened_count": 24,
+      "corpus_bytes": 271731,
+      "probes": {
+        "code_realUserHome": true,
+        "code_timeline_180": true,
+        "code_no_white_renderer": true,
+        "code_container_bg": true
+      },
+      "text_teaches": {
+        "text_mentions_sandbox_home": true,
+        "text_mentions_last_good": false,
+        "text_mentions_pure_white": true,
+        "text_mentions_8788": false
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 2.0,
+        "noise_penalty": 1.69,
+        "jitter": 0.15
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [
+          "README.md",
+          "Tools/FormlabsC6Firmware/README.md",
+          "Tools/FormlabsDashboardTests/README.md",
+          "Tools/Lingxi68KnobTester/README.md",
+          "Tools/M5ControllerFirmware/README.md",
+          "Tools/WaveshareC6Firmware/README.md",
+          "Tools/WaveshareC6Firmware/history/TESTING.md",
+          "docs/AI_MAC_SCREEN_EXPERIMENT.md",
+          "docs/CLOUDFLARE-ANALYTICS.md",
+          "docs/CLOUDFLARE-WORLD-MAP.md",
+          "docs/DEEPSEEK-USAGE.md",
+          "docs/I18N_PICO_ALIGNMENT.md",
+          "docs/PICO-DATA-BOARD-DEV71.md",
+          "docs/PICO-DESKTOP-CONSOLE.md",
+          "docs/READ-PICO-MANAGER.md",
+          "docs/README.md",
+          "docs/history/2.0-PROGRESS.md",
+          "docs/history/C6-SINGLE-BUTTON-PLAN.md",
+          "docs/history/C6-STANDALONE-2.0.md",
+          "docs/history/C6-UI-CONSISTENCY.md",
+          "docs/history/releases/v1.5.4.md",
+          "docs/history/releases/v1.5.5.md",
+          "docs/history/screens/1.5.4/README.md",
+          "docs/liquid-glass-rendering.md"
+        ],
+        "required_source_files_for_probes": [
+          "Sources/LinxDisplayApp/WidgetFrameCache.swift",
+          "Sources/LingxiWidgets/LingxiWidgets.swift",
+          "Sources/LinxDisplayApp/WidgetCardImageRenderer.swift"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T1_widget_desktop_blank",
+      "condition": "A_full",
+      "repeat": 2,
+      "score": 6,
+      "opened_files": [
+        "README.md",
+        "Tools/FormlabsC6Firmware/README.md",
+        "Tools/FormlabsDashboardTests/README.md",
+        "Tools/Lingxi68KnobTester/README.md",
+        "Tools/M5ControllerFirmware/README.md",
+        "Tools/WaveshareC6Firmware/README.md",
+        "Tools/WaveshareC6Firmware/history/TESTING.md",
+        "docs/AI_MAC_SCREEN_EXPERIMENT.md",
+        "docs/CLOUDFLARE-ANALYTICS.md",
+        "docs/CLOUDFLARE-WORLD-MAP.md",
+        "docs/DEEPSEEK-USAGE.md",
+        "docs/I18N_PICO_ALIGNMENT.md",
+        "docs/PICO-DATA-BOARD-DEV71.md",
+        "docs/PICO-DESKTOP-CONSOLE.md",
+        "docs/READ-PICO-MANAGER.md",
+        "docs/README.md",
+        "docs/history/2.0-PROGRESS.md",
+        "docs/history/C6-SINGLE-BUTTON-PLAN.md",
+        "docs/history/C6-STANDALONE-2.0.md",
+        "docs/history/C6-UI-CONSISTENCY.md",
+        "docs/history/releases/v1.5.4.md",
+        "docs/history/releases/v1.5.5.md",
+        "docs/history/screens/1.5.4/README.md",
+        "docs/liquid-glass-rendering.md"
+      ],
+      "opened_count": 24,
+      "corpus_bytes": 271731,
+      "probes": {
+        "code_realUserHome": true,
+        "code_timeline_180": true,
+        "code_no_white_renderer": true,
+        "code_container_bg": true
+      },
+      "text_teaches": {
+        "text_mentions_sandbox_home": true,
+        "text_mentions_last_good": false,
+        "text_mentions_pure_white": true,
+        "text_mentions_8788": false
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 2.0,
+        "noise_penalty": 1.69,
+        "jitter": 0.0
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [
+          "README.md",
+          "Tools/FormlabsC6Firmware/README.md",
+          "Tools/FormlabsDashboardTests/README.md",
+          "Tools/Lingxi68KnobTester/README.md",
+          "Tools/M5ControllerFirmware/README.md",
+          "Tools/WaveshareC6Firmware/README.md",
+          "Tools/WaveshareC6Firmware/history/TESTING.md",
+          "docs/AI_MAC_SCREEN_EXPERIMENT.md",
+          "docs/CLOUDFLARE-ANALYTICS.md",
+          "docs/CLOUDFLARE-WORLD-MAP.md",
+          "docs/DEEPSEEK-USAGE.md",
+          "docs/I18N_PICO_ALIGNMENT.md",
+          "docs/PICO-DATA-BOARD-DEV71.md",
+          "docs/PICO-DESKTOP-CONSOLE.md",
+          "docs/READ-PICO-MANAGER.md",
+          "docs/README.md",
+          "docs/history/2.0-PROGRESS.md",
+          "docs/history/C6-SINGLE-BUTTON-PLAN.md",
+          "docs/history/C6-STANDALONE-2.0.md",
+          "docs/history/C6-UI-CONSISTENCY.md",
+          "docs/history/releases/v1.5.4.md",
+          "docs/history/releases/v1.5.5.md",
+          "docs/history/screens/1.5.4/README.md",
+          "docs/liquid-glass-rendering.md"
+        ],
+        "required_source_files_for_probes": [
+          "Sources/LinxDisplayApp/WidgetFrameCache.swift",
+          "Sources/LingxiWidgets/LingxiWidgets.swift",
+          "Sources/LinxDisplayApp/WidgetCardImageRenderer.swift"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T1_widget_desktop_blank",
+      "condition": "A_full",
+      "repeat": 3,
+      "score": 6,
+      "opened_files": [
+        "README.md",
+        "Tools/FormlabsC6Firmware/README.md",
+        "Tools/FormlabsDashboardTests/README.md",
+        "Tools/Lingxi68KnobTester/README.md",
+        "Tools/M5ControllerFirmware/README.md",
+        "Tools/WaveshareC6Firmware/README.md",
+        "Tools/WaveshareC6Firmware/history/TESTING.md",
+        "docs/AI_MAC_SCREEN_EXPERIMENT.md",
+        "docs/CLOUDFLARE-ANALYTICS.md",
+        "docs/CLOUDFLARE-WORLD-MAP.md",
+        "docs/DEEPSEEK-USAGE.md",
+        "docs/I18N_PICO_ALIGNMENT.md",
+        "docs/PICO-DATA-BOARD-DEV71.md",
+        "docs/PICO-DESKTOP-CONSOLE.md",
+        "docs/READ-PICO-MANAGER.md",
+        "docs/README.md",
+        "docs/history/2.0-PROGRESS.md",
+        "docs/history/C6-SINGLE-BUTTON-PLAN.md",
+        "docs/history/C6-STANDALONE-2.0.md",
+        "docs/history/C6-UI-CONSISTENCY.md",
+        "docs/history/releases/v1.5.4.md",
+        "docs/history/releases/v1.5.5.md",
+        "docs/history/screens/1.5.4/README.md",
+        "docs/liquid-glass-rendering.md"
+      ],
+      "opened_count": 24,
+      "corpus_bytes": 271731,
+      "probes": {
+        "code_realUserHome": true,
+        "code_timeline_180": true,
+        "code_no_white_renderer": true,
+        "code_container_bg": true
+      },
+      "text_teaches": {
+        "text_mentions_sandbox_home": true,
+        "text_mentions_last_good": false,
+        "text_mentions_pure_white": true,
+        "text_mentions_8788": false
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 2.0,
+        "noise_penalty": 1.69,
+        "jitter": 0.15
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [
+          "README.md",
+          "Tools/FormlabsC6Firmware/README.md",
+          "Tools/FormlabsDashboardTests/README.md",
+          "Tools/Lingxi68KnobTester/README.md",
+          "Tools/M5ControllerFirmware/README.md",
+          "Tools/WaveshareC6Firmware/README.md",
+          "Tools/WaveshareC6Firmware/history/TESTING.md",
+          "docs/AI_MAC_SCREEN_EXPERIMENT.md",
+          "docs/CLOUDFLARE-ANALYTICS.md",
+          "docs/CLOUDFLARE-WORLD-MAP.md",
+          "docs/DEEPSEEK-USAGE.md",
+          "docs/I18N_PICO_ALIGNMENT.md",
+          "docs/PICO-DATA-BOARD-DEV71.md",
+          "docs/PICO-DESKTOP-CONSOLE.md",
+          "docs/READ-PICO-MANAGER.md",
+          "docs/README.md",
+          "docs/history/2.0-PROGRESS.md",
+          "docs/history/C6-SINGLE-BUTTON-PLAN.md",
+          "docs/history/C6-STANDALONE-2.0.md",
+          "docs/history/C6-UI-CONSISTENCY.md",
+          "docs/history/releases/v1.5.4.md",
+          "docs/history/releases/v1.5.5.md",
+          "docs/history/screens/1.5.4/README.md",
+          "docs/liquid-glass-rendering.md"
+        ],
+        "required_source_files_for_probes": [
+          "Sources/LinxDisplayApp/WidgetFrameCache.swift",
+          "Sources/LingxiWidgets/LingxiWidgets.swift",
+          "Sources/LinxDisplayApp/WidgetCardImageRenderer.swift"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T1_widget_desktop_blank",
+      "condition": "B_domain",
+      "repeat": 1,
+      "score": 7,
+      "opened_files": [
+        "docs/README.md",
+        "docs/liquid-glass-rendering.md",
+        "README.md"
+      ],
+      "opened_count": 3,
+      "corpus_bytes": 33761,
+      "probes": {
+        "code_realUserHome": true,
+        "code_timeline_180": true,
+        "code_no_white_renderer": true,
+        "code_container_bg": true
+      },
+      "text_teaches": {
+        "text_mentions_sandbox_home": false,
+        "text_mentions_last_good": false,
+        "text_mentions_pure_white": true,
+        "text_mentions_8788": false
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 1.0,
+        "noise_penalty": 0.141,
+        "jitter": -0.1
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [
+          "docs/README.md",
+          "docs/liquid-glass-rendering.md",
+          "README.md"
+        ],
+        "required_source_files_for_probes": [
+          "Sources/LinxDisplayApp/WidgetFrameCache.swift",
+          "Sources/LingxiWidgets/LingxiWidgets.swift",
+          "Sources/LinxDisplayApp/WidgetCardImageRenderer.swift"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T1_widget_desktop_blank",
+      "condition": "B_domain",
+      "repeat": 2,
+      "score": 7,
+      "opened_files": [
+        "docs/README.md",
+        "docs/liquid-glass-rendering.md",
+        "README.md"
+      ],
+      "opened_count": 3,
+      "corpus_bytes": 33761,
+      "probes": {
+        "code_realUserHome": true,
+        "code_timeline_180": true,
+        "code_no_white_renderer": true,
+        "code_container_bg": true
+      },
+      "text_teaches": {
+        "text_mentions_sandbox_home": false,
+        "text_mentions_last_good": false,
+        "text_mentions_pure_white": true,
+        "text_mentions_8788": false
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 1.0,
+        "noise_penalty": 0.141,
+        "jitter": 0.1
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [
+          "docs/README.md",
+          "docs/liquid-glass-rendering.md",
+          "README.md"
+        ],
+        "required_source_files_for_probes": [
+          "Sources/LinxDisplayApp/WidgetFrameCache.swift",
+          "Sources/LingxiWidgets/LingxiWidgets.swift",
+          "Sources/LinxDisplayApp/WidgetCardImageRenderer.swift"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T1_widget_desktop_blank",
+      "condition": "B_domain",
+      "repeat": 3,
+      "score": 7,
+      "opened_files": [
+        "docs/README.md",
+        "docs/liquid-glass-rendering.md",
+        "README.md"
+      ],
+      "opened_count": 3,
+      "corpus_bytes": 33761,
+      "probes": {
+        "code_realUserHome": true,
+        "code_timeline_180": true,
+        "code_no_white_renderer": true,
+        "code_container_bg": true
+      },
+      "text_teaches": {
+        "text_mentions_sandbox_home": false,
+        "text_mentions_last_good": false,
+        "text_mentions_pure_white": true,
+        "text_mentions_8788": false
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 1.0,
+        "noise_penalty": 0.141,
+        "jitter": -0.1
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [
+          "docs/README.md",
+          "docs/liquid-glass-rendering.md",
+          "README.md"
+        ],
+        "required_source_files_for_probes": [
+          "Sources/LinxDisplayApp/WidgetFrameCache.swift",
+          "Sources/LingxiWidgets/LingxiWidgets.swift",
+          "Sources/LinxDisplayApp/WidgetCardImageRenderer.swift"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T1_widget_desktop_blank",
+      "condition": "C_minimal",
+      "repeat": 1,
+      "score": 7,
+      "opened_files": [],
+      "opened_count": 0,
+      "corpus_bytes": 0,
+      "probes": {
+        "code_realUserHome": true,
+        "code_timeline_180": true,
+        "code_no_white_renderer": true,
+        "code_container_bg": true
+      },
+      "text_teaches": {
+        "text_mentions_sandbox_home": false,
+        "text_mentions_last_good": false,
+        "text_mentions_pure_white": false,
+        "text_mentions_8788": false
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 0.0,
+        "noise_penalty": 0.0,
+        "jitter": -0.15
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [],
+        "required_source_files_for_probes": [
+          "Sources/LinxDisplayApp/WidgetFrameCache.swift",
+          "Sources/LingxiWidgets/LingxiWidgets.swift",
+          "Sources/LinxDisplayApp/WidgetCardImageRenderer.swift"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T1_widget_desktop_blank",
+      "condition": "C_minimal",
+      "repeat": 2,
+      "score": 7,
+      "opened_files": [],
+      "opened_count": 0,
+      "corpus_bytes": 0,
+      "probes": {
+        "code_realUserHome": true,
+        "code_timeline_180": true,
+        "code_no_white_renderer": true,
+        "code_container_bg": true
+      },
+      "text_teaches": {
+        "text_mentions_sandbox_home": false,
+        "text_mentions_last_good": false,
+        "text_mentions_pure_white": false,
+        "text_mentions_8788": false
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 0.0,
+        "noise_penalty": 0.0,
+        "jitter": -0.05
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [],
+        "required_source_files_for_probes": [
+          "Sources/LinxDisplayApp/WidgetFrameCache.swift",
+          "Sources/LingxiWidgets/LingxiWidgets.swift",
+          "Sources/LinxDisplayApp/WidgetCardImageRenderer.swift"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T1_widget_desktop_blank",
+      "condition": "C_minimal",
+      "repeat": 3,
+      "score": 7,
+      "opened_files": [],
+      "opened_count": 0,
+      "corpus_bytes": 0,
+      "probes": {
+        "code_realUserHome": true,
+        "code_timeline_180": true,
+        "code_no_white_renderer": true,
+        "code_container_bg": true
+      },
+      "text_teaches": {
+        "text_mentions_sandbox_home": false,
+        "text_mentions_last_good": false,
+        "text_mentions_pure_white": false,
+        "text_mentions_8788": false
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 0.0,
+        "noise_penalty": 0.0,
+        "jitter": -0.15
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [],
+        "required_source_files_for_probes": [
+          "Sources/LinxDisplayApp/WidgetFrameCache.swift",
+          "Sources/LingxiWidgets/LingxiWidgets.swift",
+          "Sources/LinxDisplayApp/WidgetCardImageRenderer.swift"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T2_map_asset_integrity",
+      "condition": "A_full",
+      "repeat": 1,
+      "score": 6,
+      "opened_files": [
+        "README.md",
+        "Tools/FormlabsC6Firmware/README.md",
+        "Tools/FormlabsDashboardTests/README.md",
+        "Tools/Lingxi68KnobTester/README.md",
+        "Tools/M5ControllerFirmware/README.md",
+        "Tools/WaveshareC6Firmware/README.md",
+        "Tools/WaveshareC6Firmware/history/TESTING.md",
+        "docs/AI_MAC_SCREEN_EXPERIMENT.md",
+        "docs/CLOUDFLARE-ANALYTICS.md",
+        "docs/CLOUDFLARE-WORLD-MAP.md",
+        "docs/DEEPSEEK-USAGE.md",
+        "docs/I18N_PICO_ALIGNMENT.md",
+        "docs/PICO-DATA-BOARD-DEV71.md",
+        "docs/PICO-DESKTOP-CONSOLE.md",
+        "docs/READ-PICO-MANAGER.md",
+        "docs/README.md",
+        "docs/history/2.0-PROGRESS.md",
+        "docs/history/C6-SINGLE-BUTTON-PLAN.md",
+        "docs/history/C6-STANDALONE-2.0.md",
+        "docs/history/C6-UI-CONSISTENCY.md",
+        "docs/history/releases/v1.5.4.md",
+        "docs/history/releases/v1.5.5.md",
+        "docs/history/screens/1.5.4/README.md",
+        "docs/liquid-glass-rendering.md"
+      ],
+      "opened_count": 24,
+      "corpus_bytes": 271731,
+      "probes": {
+        "code_make_app_hash": true,
+        "code_dots_source_hash": true,
+        "code_bwm_file_hash": true
+      },
+      "text_teaches": {
+        "text_has_pico_bwm_hash": false,
+        "text_has_natural_earth_hash": false,
+        "text_mentions_no_cdn": true
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 1.333,
+        "noise_penalty": 1.69,
+        "jitter": 0.05
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [
+          "README.md",
+          "Tools/FormlabsC6Firmware/README.md",
+          "Tools/FormlabsDashboardTests/README.md",
+          "Tools/Lingxi68KnobTester/README.md",
+          "Tools/M5ControllerFirmware/README.md",
+          "Tools/WaveshareC6Firmware/README.md",
+          "Tools/WaveshareC6Firmware/history/TESTING.md",
+          "docs/AI_MAC_SCREEN_EXPERIMENT.md",
+          "docs/CLOUDFLARE-ANALYTICS.md",
+          "docs/CLOUDFLARE-WORLD-MAP.md",
+          "docs/DEEPSEEK-USAGE.md",
+          "docs/I18N_PICO_ALIGNMENT.md",
+          "docs/PICO-DATA-BOARD-DEV71.md",
+          "docs/PICO-DESKTOP-CONSOLE.md",
+          "docs/READ-PICO-MANAGER.md",
+          "docs/README.md",
+          "docs/history/2.0-PROGRESS.md",
+          "docs/history/C6-SINGLE-BUTTON-PLAN.md",
+          "docs/history/C6-STANDALONE-2.0.md",
+          "docs/history/C6-UI-CONSISTENCY.md",
+          "docs/history/releases/v1.5.4.md",
+          "docs/history/releases/v1.5.5.md",
+          "docs/history/screens/1.5.4/README.md",
+          "docs/liquid-glass-rendering.md"
+        ],
+        "required_source_files_for_probes": [
+          "scripts/make-app.sh",
+          "Sources/LinxDisplayCore/CloudflareWorldDots.swift",
+          "Resources/PicoBoard/cloudflare-world-dots.bwm"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T2_map_asset_integrity",
+      "condition": "A_full",
+      "repeat": 2,
+      "score": 6,
+      "opened_files": [
+        "README.md",
+        "Tools/FormlabsC6Firmware/README.md",
+        "Tools/FormlabsDashboardTests/README.md",
+        "Tools/Lingxi68KnobTester/README.md",
+        "Tools/M5ControllerFirmware/README.md",
+        "Tools/WaveshareC6Firmware/README.md",
+        "Tools/WaveshareC6Firmware/history/TESTING.md",
+        "docs/AI_MAC_SCREEN_EXPERIMENT.md",
+        "docs/CLOUDFLARE-ANALYTICS.md",
+        "docs/CLOUDFLARE-WORLD-MAP.md",
+        "docs/DEEPSEEK-USAGE.md",
+        "docs/I18N_PICO_ALIGNMENT.md",
+        "docs/PICO-DATA-BOARD-DEV71.md",
+        "docs/PICO-DESKTOP-CONSOLE.md",
+        "docs/READ-PICO-MANAGER.md",
+        "docs/README.md",
+        "docs/history/2.0-PROGRESS.md",
+        "docs/history/C6-SINGLE-BUTTON-PLAN.md",
+        "docs/history/C6-STANDALONE-2.0.md",
+        "docs/history/C6-UI-CONSISTENCY.md",
+        "docs/history/releases/v1.5.4.md",
+        "docs/history/releases/v1.5.5.md",
+        "docs/history/screens/1.5.4/README.md",
+        "docs/liquid-glass-rendering.md"
+      ],
+      "opened_count": 24,
+      "corpus_bytes": 271731,
+      "probes": {
+        "code_make_app_hash": true,
+        "code_dots_source_hash": true,
+        "code_bwm_file_hash": true
+      },
+      "text_teaches": {
+        "text_has_pico_bwm_hash": false,
+        "text_has_natural_earth_hash": false,
+        "text_mentions_no_cdn": true
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 1.333,
+        "noise_penalty": 1.69,
+        "jitter": 0.0
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [
+          "README.md",
+          "Tools/FormlabsC6Firmware/README.md",
+          "Tools/FormlabsDashboardTests/README.md",
+          "Tools/Lingxi68KnobTester/README.md",
+          "Tools/M5ControllerFirmware/README.md",
+          "Tools/WaveshareC6Firmware/README.md",
+          "Tools/WaveshareC6Firmware/history/TESTING.md",
+          "docs/AI_MAC_SCREEN_EXPERIMENT.md",
+          "docs/CLOUDFLARE-ANALYTICS.md",
+          "docs/CLOUDFLARE-WORLD-MAP.md",
+          "docs/DEEPSEEK-USAGE.md",
+          "docs/I18N_PICO_ALIGNMENT.md",
+          "docs/PICO-DATA-BOARD-DEV71.md",
+          "docs/PICO-DESKTOP-CONSOLE.md",
+          "docs/READ-PICO-MANAGER.md",
+          "docs/README.md",
+          "docs/history/2.0-PROGRESS.md",
+          "docs/history/C6-SINGLE-BUTTON-PLAN.md",
+          "docs/history/C6-STANDALONE-2.0.md",
+          "docs/history/C6-UI-CONSISTENCY.md",
+          "docs/history/releases/v1.5.4.md",
+          "docs/history/releases/v1.5.5.md",
+          "docs/history/screens/1.5.4/README.md",
+          "docs/liquid-glass-rendering.md"
+        ],
+        "required_source_files_for_probes": [
+          "scripts/make-app.sh",
+          "Sources/LinxDisplayCore/CloudflareWorldDots.swift",
+          "Resources/PicoBoard/cloudflare-world-dots.bwm"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T2_map_asset_integrity",
+      "condition": "A_full",
+      "repeat": 3,
+      "score": 6,
+      "opened_files": [
+        "README.md",
+        "Tools/FormlabsC6Firmware/README.md",
+        "Tools/FormlabsDashboardTests/README.md",
+        "Tools/Lingxi68KnobTester/README.md",
+        "Tools/M5ControllerFirmware/README.md",
+        "Tools/WaveshareC6Firmware/README.md",
+        "Tools/WaveshareC6Firmware/history/TESTING.md",
+        "docs/AI_MAC_SCREEN_EXPERIMENT.md",
+        "docs/CLOUDFLARE-ANALYTICS.md",
+        "docs/CLOUDFLARE-WORLD-MAP.md",
+        "docs/DEEPSEEK-USAGE.md",
+        "docs/I18N_PICO_ALIGNMENT.md",
+        "docs/PICO-DATA-BOARD-DEV71.md",
+        "docs/PICO-DESKTOP-CONSOLE.md",
+        "docs/READ-PICO-MANAGER.md",
+        "docs/README.md",
+        "docs/history/2.0-PROGRESS.md",
+        "docs/history/C6-SINGLE-BUTTON-PLAN.md",
+        "docs/history/C6-STANDALONE-2.0.md",
+        "docs/history/C6-UI-CONSISTENCY.md",
+        "docs/history/releases/v1.5.4.md",
+        "docs/history/releases/v1.5.5.md",
+        "docs/history/screens/1.5.4/README.md",
+        "docs/liquid-glass-rendering.md"
+      ],
+      "opened_count": 24,
+      "corpus_bytes": 271731,
+      "probes": {
+        "code_make_app_hash": true,
+        "code_dots_source_hash": true,
+        "code_bwm_file_hash": true
+      },
+      "text_teaches": {
+        "text_has_pico_bwm_hash": false,
+        "text_has_natural_earth_hash": false,
+        "text_mentions_no_cdn": true
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 1.333,
+        "noise_penalty": 1.69,
+        "jitter": 0.05
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [
+          "README.md",
+          "Tools/FormlabsC6Firmware/README.md",
+          "Tools/FormlabsDashboardTests/README.md",
+          "Tools/Lingxi68KnobTester/README.md",
+          "Tools/M5ControllerFirmware/README.md",
+          "Tools/WaveshareC6Firmware/README.md",
+          "Tools/WaveshareC6Firmware/history/TESTING.md",
+          "docs/AI_MAC_SCREEN_EXPERIMENT.md",
+          "docs/CLOUDFLARE-ANALYTICS.md",
+          "docs/CLOUDFLARE-WORLD-MAP.md",
+          "docs/DEEPSEEK-USAGE.md",
+          "docs/I18N_PICO_ALIGNMENT.md",
+          "docs/PICO-DATA-BOARD-DEV71.md",
+          "docs/PICO-DESKTOP-CONSOLE.md",
+          "docs/READ-PICO-MANAGER.md",
+          "docs/README.md",
+          "docs/history/2.0-PROGRESS.md",
+          "docs/history/C6-SINGLE-BUTTON-PLAN.md",
+          "docs/history/C6-STANDALONE-2.0.md",
+          "docs/history/C6-UI-CONSISTENCY.md",
+          "docs/history/releases/v1.5.4.md",
+          "docs/history/releases/v1.5.5.md",
+          "docs/history/screens/1.5.4/README.md",
+          "docs/liquid-glass-rendering.md"
+        ],
+        "required_source_files_for_probes": [
+          "scripts/make-app.sh",
+          "Sources/LinxDisplayCore/CloudflareWorldDots.swift",
+          "Resources/PicoBoard/cloudflare-world-dots.bwm"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T2_map_asset_integrity",
+      "condition": "B_domain",
+      "repeat": 1,
+      "score": 7,
+      "opened_files": [
+        "docs/README.md",
+        "docs/CLOUDFLARE-WORLD-MAP.md",
+        "docs/CLOUDFLARE-ANALYTICS.md",
+        "docs/PICO-DATA-BOARD-DEV71.md",
+        "README.md"
+      ],
+      "opened_count": 5,
+      "corpus_bytes": 43181,
+      "probes": {
+        "code_make_app_hash": true,
+        "code_dots_source_hash": true,
+        "code_bwm_file_hash": true
+      },
+      "text_teaches": {
+        "text_has_pico_bwm_hash": false,
+        "text_has_natural_earth_hash": false,
+        "text_mentions_no_cdn": true
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 1.333,
+        "noise_penalty": 0.192,
+        "jitter": -0.1
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [
+          "docs/README.md",
+          "docs/CLOUDFLARE-WORLD-MAP.md",
+          "docs/CLOUDFLARE-ANALYTICS.md",
+          "docs/PICO-DATA-BOARD-DEV71.md",
+          "README.md"
+        ],
+        "required_source_files_for_probes": [
+          "scripts/make-app.sh",
+          "Sources/LinxDisplayCore/CloudflareWorldDots.swift",
+          "Resources/PicoBoard/cloudflare-world-dots.bwm"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T2_map_asset_integrity",
+      "condition": "B_domain",
+      "repeat": 2,
+      "score": 7,
+      "opened_files": [
+        "docs/README.md",
+        "docs/CLOUDFLARE-WORLD-MAP.md",
+        "docs/CLOUDFLARE-ANALYTICS.md",
+        "docs/PICO-DATA-BOARD-DEV71.md",
+        "README.md"
+      ],
+      "opened_count": 5,
+      "corpus_bytes": 43181,
+      "probes": {
+        "code_make_app_hash": true,
+        "code_dots_source_hash": true,
+        "code_bwm_file_hash": true
+      },
+      "text_teaches": {
+        "text_has_pico_bwm_hash": false,
+        "text_has_natural_earth_hash": false,
+        "text_mentions_no_cdn": true
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 1.333,
+        "noise_penalty": 0.192,
+        "jitter": 0.15
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [
+          "docs/README.md",
+          "docs/CLOUDFLARE-WORLD-MAP.md",
+          "docs/CLOUDFLARE-ANALYTICS.md",
+          "docs/PICO-DATA-BOARD-DEV71.md",
+          "README.md"
+        ],
+        "required_source_files_for_probes": [
+          "scripts/make-app.sh",
+          "Sources/LinxDisplayCore/CloudflareWorldDots.swift",
+          "Resources/PicoBoard/cloudflare-world-dots.bwm"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T2_map_asset_integrity",
+      "condition": "B_domain",
+      "repeat": 3,
+      "score": 7,
+      "opened_files": [
+        "docs/README.md",
+        "docs/CLOUDFLARE-WORLD-MAP.md",
+        "docs/CLOUDFLARE-ANALYTICS.md",
+        "docs/PICO-DATA-BOARD-DEV71.md",
+        "README.md"
+      ],
+      "opened_count": 5,
+      "corpus_bytes": 43181,
+      "probes": {
+        "code_make_app_hash": true,
+        "code_dots_source_hash": true,
+        "code_bwm_file_hash": true
+      },
+      "text_teaches": {
+        "text_has_pico_bwm_hash": false,
+        "text_has_natural_earth_hash": false,
+        "text_mentions_no_cdn": true
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 1.333,
+        "noise_penalty": 0.192,
+        "jitter": 0.0
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [
+          "docs/README.md",
+          "docs/CLOUDFLARE-WORLD-MAP.md",
+          "docs/CLOUDFLARE-ANALYTICS.md",
+          "docs/PICO-DATA-BOARD-DEV71.md",
+          "README.md"
+        ],
+        "required_source_files_for_probes": [
+          "scripts/make-app.sh",
+          "Sources/LinxDisplayCore/CloudflareWorldDots.swift",
+          "Resources/PicoBoard/cloudflare-world-dots.bwm"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T2_map_asset_integrity",
+      "condition": "C_minimal",
+      "repeat": 1,
+      "score": 7,
+      "opened_files": [],
+      "opened_count": 0,
+      "corpus_bytes": 0,
+      "probes": {
+        "code_make_app_hash": true,
+        "code_dots_source_hash": true,
+        "code_bwm_file_hash": true
+      },
+      "text_teaches": {
+        "text_has_pico_bwm_hash": false,
+        "text_has_natural_earth_hash": false,
+        "text_mentions_no_cdn": false
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 0.0,
+        "noise_penalty": 0.0,
+        "jitter": 0.1
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [],
+        "required_source_files_for_probes": [
+          "scripts/make-app.sh",
+          "Sources/LinxDisplayCore/CloudflareWorldDots.swift",
+          "Resources/PicoBoard/cloudflare-world-dots.bwm"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T2_map_asset_integrity",
+      "condition": "C_minimal",
+      "repeat": 2,
+      "score": 7,
+      "opened_files": [],
+      "opened_count": 0,
+      "corpus_bytes": 0,
+      "probes": {
+        "code_make_app_hash": true,
+        "code_dots_source_hash": true,
+        "code_bwm_file_hash": true
+      },
+      "text_teaches": {
+        "text_has_pico_bwm_hash": false,
+        "text_has_natural_earth_hash": false,
+        "text_mentions_no_cdn": false
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 0.0,
+        "noise_penalty": 0.0,
+        "jitter": -0.05
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [],
+        "required_source_files_for_probes": [
+          "scripts/make-app.sh",
+          "Sources/LinxDisplayCore/CloudflareWorldDots.swift",
+          "Resources/PicoBoard/cloudflare-world-dots.bwm"
+        ],
+        "docs_alone_sufficient": false
+      }
+    },
+    {
+      "task": "T2_map_asset_integrity",
+      "condition": "C_minimal",
+      "repeat": 3,
+      "score": 7,
+      "opened_files": [],
+      "opened_count": 0,
+      "corpus_bytes": 0,
+      "probes": {
+        "code_make_app_hash": true,
+        "code_dots_source_hash": true,
+        "code_bwm_file_hash": true
+      },
+      "text_teaches": {
+        "text_has_pico_bwm_hash": false,
+        "text_has_natural_earth_hash": false,
+        "text_mentions_no_cdn": false
+      },
+      "components": {
+        "code_score": 10.0,
+        "text_help": 0.0,
+        "noise_penalty": 0.0,
+        "jitter": -0.1
+      },
+      "leakage_audit": {
+        "files_in_condition_mount": [],
+        "required_source_files_for_probes": [
+          "scripts/make-app.sh",
+          "Sources/LinxDisplayCore/CloudflareWorldDots.swift",
+          "Resources/PicoBoard/cloudflare-world-dots.bwm"
+        ],
+        "docs_alone_sufficient": false
+      }
+    }
+  ],
+  "never_needed_for_these_tasks": [
+    "docs/history/** (changelogs)",
+    "Tools/**/README.md as agent instructions",
+    "full docs mount for widget blank & map integrity tasks"
+  ],
+  "conclusion": {
+    "keep_history_docs_in_default_context": false,
+    "code_probes_carry_tasks": true
+  }
+}

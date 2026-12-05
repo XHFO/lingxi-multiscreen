@@ -1,0 +1,8 @@
+{
+  "preregistered_at": "2026-12-05",
+  "pruning_rule": "Keep a larger text corpus only if its median task score is at least +2 vs the smaller corpus on the same task.",
+  "score_scale": "0-10 integer",
+  "tasks": ["T1_widget_desktop_blank", "T2_map_asset_integrity"],
+  "conditions": ["A_full", "B_domain", "C_minimal"],
+  "repeats": 3
+}
