@@ -100,6 +100,9 @@ import LinxDisplayCore
                 // Pico 固件当前没有这个类型；正常 UI 已排除，这里保留可读提示以防旧草稿。
                 item.kind = .text; item.title = "DeepSeek"
                 item.body = "DeepSeek 用量暂不支持显示在小纸 Pico 画板。"
+            case .aiAgentStatus:
+                item.kind = .text; item.title = "AI 状态"
+                item.body = "AI Agent 状态暂不支持显示在小纸 Pico 画板。"
             case .oracleText:
                 item.kind = .oracleText; item.title = "先知"; item.body = ScreenRenderer.rotatingOracleText(now)
             case .readingExcerpt:

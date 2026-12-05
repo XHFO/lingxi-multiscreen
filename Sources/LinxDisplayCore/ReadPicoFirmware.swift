@@ -2,6 +2,7 @@ import CryptoKit
 import Darwin
 import Foundation
 
+// 产品面刷写已外置到 XHFO.NET；本文件与 Tools/ReadPicoFirmwareTests 仅供测试与遗留调用保留。
 /// 中文：日常仅更新 APP；有效分区不匹配时须另行确认内置包的首次安装。
 /// English: APP-only updates by default; a valid layout mismatch requires separate first-install consent.
 public enum ReadPicoFirmwareError: Error, LocalizedError, Equatable {

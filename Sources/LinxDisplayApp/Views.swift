@@ -117,6 +117,7 @@ enum Panel: String, CaseIterable, Identifiable, Hashable {
     case weather
     case grokBot
     case deepSeek
+    case aiAgentStatus
     case cloudflare
     case bambuLab
     case bambuLab2
@@ -193,7 +194,7 @@ enum Panel: String, CaseIterable, Identifiable, Hashable {
 
     /// 主导航项（外观与设置置于底部）
     static var mainItems: [Panel] {
-        [.qwenWork, .codex, .grokBot, .deepSeek, .pomodoro, .system, .nowPlaying, .customImage, .canvas,
+        [.qwenWork, .codex, .grokBot, .deepSeek, .aiAgentStatus, .pomodoro, .system, .nowPlaying, .customImage, .canvas,
          .excerptQuote, .sspai, .emojiWallpaper, .homeAssistant, .weather, .cloudflare,
          .bambuLab, .bambuLab2, .bambuLab3, .bambuLab4, .bambuLab5,
          .formlabs, .formlabs2, .formlabs3, .formlabs4, .formlabs5,
@@ -253,6 +254,7 @@ enum Panel: String, CaseIterable, Identifiable, Hashable {
         case .weather: return .weather
         case .grokBot: return .grokBot
         case .deepSeek: return .deepSeek
+        case .aiAgentStatus: return .aiAgentStatus
         case .cloudflare: return .cloudflare
         case .bambuLab: return .bambuLab
         case .bambuLab2: return .bambuLab2
@@ -294,6 +296,7 @@ enum Panel: String, CaseIterable, Identifiable, Hashable {
         case .weather: return String(localized: "天气")
         case .grokBot: return String(localized: "Grok Bot 用量")
         case .deepSeek: return String(localized: "DeepSeek 用量")
+        case .aiAgentStatus: return String(localized: "AI 状态")
         case .cloudflare: return String(localized: "Cloudflare 网站统计")
         case .bambuLab: return String(localized: "Bambu Lab 打印机")
         case .bambuLab2: return String(localized: "Bambu Lab 打印机 2")
@@ -322,7 +325,7 @@ enum Panel: String, CaseIterable, Identifiable, Hashable {
         case .readPicoSettings: return String(localized: "设备设置")
         case .readPicoInformation: return String(localized: "灵犀画板")
         case .readPicoLockScreen: return String(localized: "图片锁屏")
-        case .readPicoFirmware: return String(localized: "固件与备份")
+        case .readPicoFirmware: return String(localized: "固件更新")
         case .devices: return String(localized: "设备管理")
         case .buttonControl: return String(localized: "按键控制")
         case .cardRotation: return String(localized: "卡片管理")
@@ -361,6 +364,7 @@ enum Panel: String, CaseIterable, Identifiable, Hashable {
         case .weather: return "cloud.sun"
         case .grokBot: return "sparkles"
         case .deepSeek: return "brain.head.profile"
+        case .aiAgentStatus: return "sparkles"
         case .cloudflare: return "chart.bar.xaxis"
         case .bambuLab, .bambuLab2, .bambuLab3, .bambuLab4, .bambuLab5,
              .formlabs, .formlabs2, .formlabs3, .formlabs4, .formlabs5: return "printer"
@@ -381,7 +385,7 @@ enum Panel: String, CaseIterable, Identifiable, Hashable {
         case .readPicoSettings: return "slider.horizontal.3"
         case .readPicoInformation: return "rectangle.on.rectangle"
         case .readPicoLockScreen: return "photo"
-        case .readPicoFirmware: return "arrow.triangle.2.circlepath"
+        case .readPicoFirmware: return "arrow.up.right.square"
         case .devices: return "externaldrive"
         case .buttonControl: return "appletvremote.gen4"
         case .cardRotation: return "tray.full"
@@ -420,6 +424,7 @@ enum Panel: String, CaseIterable, Identifiable, Hashable {
         case .weather: return .weather
         case .grokBot: return .grokBot
         case .deepSeek: return .deepSeek
+        case .aiAgentStatus: return .aiAgentStatus
         case .cloudflare: return .cloudflare
         case .bambuLab: return .bambuLab
         case .bambuLab2: return .bambuLab2
@@ -2135,6 +2140,7 @@ struct SettingsView: View {
         case .weather: WeatherSettingsView(model: model)
         case .grokBot: grokBotForm
         case .deepSeek: deepSeekForm
+        case .aiAgentStatus: aiAgentStatusForm
         case .cloudflare: CloudflareAnalyticsSettingsView(model: model)
         case .bambuLab, .bambuLab2, .bambuLab3, .bambuLab4, .bambuLab5: bambuLabForm(for: panel)
         case .formlabs, .formlabs2, .formlabs3, .formlabs4, .formlabs5: formlabsForm(for: panel)
@@ -2181,6 +2187,43 @@ struct SettingsView: View {
         }
     }
 
+
+    private var aiAgentStatusForm: some View {
+        Form {
+            Section {
+                let presentation = AIStatusPresentation(entries: model.aiStatusEntries)
+                if let primary = presentation.primary {
+                    LabeledContent("当前状态", value: primary.primary)
+                    LabeledContent("来源", value: primary.secondary)
+                    Text(primary.detail).foregroundStyle(.secondary)
+                } else {
+                    Text("暂无活动任务。Codex 会自动检测；其它 AI 服务可通过本机 hook 上报。")
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("工作状态")
+            } footer: {
+                Text("POST http://127.0.0.1:8765/ai-status\n{\"source\":\"Cursor\",\"state\":\"running\",\"task\":\"…\",\"progress\":0.4,\"model\":\"…\"}")
+            }
+            Section("显示") {
+                if let device = model.activeDevice(for: .keyboard) {
+                    let visible = model.activeKeyboardCardList.contains(.aiAgentStatus)
+                    Button(visible ? "已在「\(device.name)」侧栏显示" : "添加到「\(device.name)」侧栏") {
+                        model.setKeyboardCardVisible(.aiAgentStatus, visible: true)
+                    }
+                    .disabled(visible)
+                } else {
+                    Text("添加灵犀68 后，可将 AI 状态放入键盘侧栏与轮播。")
+                        .foregroundStyle(.secondary)
+                }
+                Button("立即刷新 Codex 状态") {
+                    model.startAIStatusMonitoring()
+                }
+            }
+        }
+        .controlCenterHostedFormSurface()
+        .onAppear { model.startAIStatusMonitoring() }
+    }
 
     private var grokBotForm: some View {
         Form {
@@ -2603,6 +2646,7 @@ struct SettingsView: View {
         case .weather: WeatherSettingsView(model: model)
         case .grokBot: grokBotForm
         case .deepSeek: deepSeekForm
+        case .aiAgentStatus: aiAgentStatusForm
         case .cloudflare: CloudflareAnalyticsSettingsView(model: model)
         case .bambuLab: bambuLabForm(for: .bambuLab)
         case .bambuLab2: bambuLabForm(for: .bambuLab2)
@@ -6837,6 +6881,8 @@ struct SettingsView: View {
                 grokBotForm
             case .deepSeek:
                 deepSeekForm
+            case .aiAgentStatus:
+                aiAgentStatusForm
             case .cloudflare:
                 CloudflareAnalyticsSettingsView(model: model)
             case .qwenQuota:

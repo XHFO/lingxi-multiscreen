@@ -6,6 +6,7 @@
 "A 下一项 / 长按进入" = "A next / hold to enter";
 "A/B选择 长A进入" = "A/B select · Hold A to enter";
 "AWTRIX NG" = "AWTRIX NG";
+"AI 状态" = "AI Status";
 "B 上一项 / 长按返回" = "B previous / hold to go back";
 "BOOT 按键操作" = "BOOT button actions";
 "Bambu Lab 打印机" = "Bambu Lab Printer";
@@ -19,6 +20,7 @@
 "Cloudflare 显示语言" = "Cloudflare display language";
 "Cloudflare 网站" = "Cloudflare site";
 "Cloudflare 网站统计" = "Cloudflare Web Analytics";
+"Codex / 本机 hook" = "Codex / local hook";
 "Codex 用量" = "Codex Usage";
 "ESP8266 天气时钟" = "ESP8266 Weather Clock";
 "Emoji 壁纸" = "Emoji Wallpaper";
@@ -85,6 +87,7 @@
 "同一台打印机在两边绑定了不同数据源或云端账号。可保留设备配置，或用电脑端当前选择覆盖设备。" = "The same printer is bound to different data sources or cloud accounts on each side. Keep the device configuration, or overwrite the device with the current Mac selection.";
 "响应流量" = "Bandwidth";
 "固件与备份" = "Firmware & Backup";
+"固件更新" = "Firmware Update";
 "图书" = "Books";
 "图片" = "Image";
 "图片锁屏" = "Image Lock Screen";
@@ -147,6 +150,7 @@
 "当前连接尚不支持 Cloudflare 独立应用。" = "This connection does not support the standalone Cloudflare app yet.";
 "当前连接尚不支持锁屏图片上传。" = "This connection does not support lock-screen image upload yet.";
 "当前连接尚不支持锁屏图片读取。" = "This connection does not support lock-screen image read yet.";
+"查看运行、批准与报错" = "View running, approval, and errors";
 "待配对" = "Awaiting Pairing";
 "快捷键冲突" = "Shortcut conflict";
 "恢复初始设定？" = "Reset to defaults?";

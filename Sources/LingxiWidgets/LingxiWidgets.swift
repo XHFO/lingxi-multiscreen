@@ -827,6 +827,105 @@ struct DeepSeekWidget: Widget {
         .contentMarginsDisabled()
     }
 }
+
+struct AIStatusDataEntryItem: Codable, Identifiable {
+    var source: String
+    var task: String?
+    var state: String
+    var message: String?
+    var model: String?
+    var detail: String?
+    var primary: String?
+    var secondary: String?
+    var accent: String?
+    var displayProgress: Double?
+    var id: String { source }
+}
+struct AIStatusDataPayload: Codable {
+    var summary: String
+    var activeCount: Int
+    var entries: [AIStatusDataEntryItem]
+}
+struct AIStatusDataEntry: TimelineEntry {
+    let date: Date
+    let data: AIStatusDataPayload?
+}
+struct AIStatusDataProvider: TimelineProvider {
+    func placeholder(in context: Context) -> AIStatusDataEntry {
+        AIStatusDataEntry(date: Date(), data: nil)
+    }
+    func getSnapshot(in context: Context, completion: @escaping (AIStatusDataEntry) -> Void) { load(completion) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<AIStatusDataEntry>) -> Void) {
+        load { entry in completion(Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(30)))) }
+    }
+    private func load(_ completion: @escaping (AIStatusDataEntry) -> Void) {
+        guard let url = URL(string: "http://127.0.0.1:8788/widget/ai-status-data") else {
+            completion(AIStatusDataEntry(date: Date(), data: nil)); return
+        }
+        URLSession.shared.dataTask(with: url) { data, _, _ in
+            let value = data.flatMap { try? JSONDecoder().decode(AIStatusDataPayload.self, from: $0) }
+            DispatchQueue.main.async { completion(AIStatusDataEntry(date: Date(), data: value)) }
+        }.resume()
+    }
+}
+struct AIStatusDataWidgetView: View {
+    let entry: AIStatusDataEntry
+    @Environment(\.widgetFamily) private var family
+    private var color: Color {
+        switch entry.data?.entries.first?.accent {
+        case "green": return .green
+        case "orange": return .orange
+        case "red": return .red
+        case "blue": return .blue
+        default: return .secondary
+        }
+    }
+    var body: some View {
+        let first = entry.data?.entries.first
+        VStack(alignment: .leading, spacing: family == .systemLarge ? 12 : 6) {
+            HStack {
+                Text("AI 状态").font(family == .systemLarge ? .title3.weight(.semibold) : .headline)
+                Spacer()
+                Text(entry.data?.summary ?? "待命")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Text(first?.primary ?? "待命")
+                .font(.system(size: family == .systemLarge ? 42 : 28, weight: .bold, design: .rounded))
+                .foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
+            Text(first?.secondary ?? "Codex / 本机 hook")
+                .font(.caption).foregroundStyle(.secondary)
+            ProgressView(value: min(max(first?.displayProgress ?? 0, 0), 1)).tint(color)
+            Text(first.map { [$0.task, $0.model, $0.detail, $0.message].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ") } ?? "暂无活动任务")
+                .font(.caption2).foregroundStyle(.tertiary).lineLimit(family == .systemLarge ? 4 : 2)
+            if family != .systemSmall, let entries = entry.data?.entries, entries.count > 1 {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Array(entries.dropFirst().prefix(family == .systemLarge ? 5 : 2))) { item in
+                        HStack {
+                            Text(item.source).font(.caption2.weight(.semibold))
+                            Text(item.primary ?? item.state).font(.caption2).foregroundStyle(.secondary)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(family == .systemLarge ? 18 : 12)
+        .containerBackground(for: .widget) { Color(nsColor: .windowBackgroundColor) }
+    }
+}
+struct AIStatusDataWidget: Widget {
+    init() {}
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "LingxiAIStatus", provider: AIStatusDataProvider()) { entry in
+            AIStatusDataWidgetView(entry: entry)
+        }
+        .configurationDisplayName("AI 状态")
+        .description("Agent 工作状态、进度与多来源列表")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .contentMarginsDisabled()
+    }
+}
 struct LingxiWidget: Widget {
     let kind: String
     let path: String
@@ -853,7 +952,7 @@ struct LingxiWidgetBundle: WidgetBundle {
         LingxiWidget(kind: "LingxiCodex", path: "codex", title: "Codex 用量")
         LingxiWidget(kind: "LingxiSystem", path: "system", title: "系统监控")
         DeepSeekWidget()
-        LingxiWidget(kind: "LingxiAIStatus", path: "ai-status", title: "AI 状态")
+        AIStatusDataWidget()
         LingxiWidget(kind: "LingxiQwen", path: "qwen", title: "千问办公额度")
         LingxiWidget(kind: "LingxiGrok", path: "grok", title: "Grok Bot")
         LingxiWidget(kind: "LingxiSspai", path: "sspai", title: "少数派")

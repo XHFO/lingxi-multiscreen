@@ -225,7 +225,7 @@ struct ReadPicoLockScreenView: View {
             Text("可先编辑图片，连接阅读器后保存。")
                 .font(.callout).foregroundStyle(.secondary)
         } else if !model.busy && !supportsStyle {
-            Label("当前固件尚未支持图片锁屏，请在“固件与备份”更新。", systemImage: "info.circle")
+            Label("当前固件尚未支持图片锁屏，请先在 XHFO.NET 固件工具更新。", systemImage: "info.circle")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         } else if !model.busy && model.pendingLockImage != nil && editor.outputBitDepth == 4 && model.imageLock?.supportsNativeGray16 != true {
             Label("当前固件支持黑白图片，请选择“自动匹配设备”或“黑白”。", systemImage: "info.circle")

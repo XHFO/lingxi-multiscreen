@@ -17,14 +17,13 @@ struct ReadPicoWorkbenchView: View {
     let onBusyChange: ((Bool) -> Void)?
     var onClose: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
-    @State private var firmwareBusy = false
     @State private var contentBusy = false
     @State private var showsReadingNotes = true
     @State private var notesSyncRequestID: UUID?
     @State private var notesSyncBusy = false
     @StateObject private var drafts: ReadPicoDraftGuard
     private let ownsDraftGuard: Bool
-    private var busy: Bool { firmwareBusy || contentBusy || notesSyncBusy }
+    private var busy: Bool { contentBusy || notesSyncBusy }
     private var showsManager: Bool { section.managerSection != nil && (section != .notes || !showsReadingNotes) }
 
     init(embedded: Bool = false, initialEndpoint: String = "", initialSection: String = "books",
@@ -88,13 +87,13 @@ struct ReadPicoWorkbenchView: View {
                                 syncRequiresUSB: true)
                                 .padding(.horizontal, 20).padding(.top, 12)
                             ReadPicoReadingNotesView(deviceID: deviceID, mountedCardRoot: drafts.model.store?.rootURL,
-                                transferBusy: firmwareBusy || contentBusy,
+                                transferBusy: contentBusy,
                                 destinations: appModel?.readingExcerptDestinations ?? [],
                                 syncRequestID: notesSyncRequestID, showsSyncButton: false,
                                 syncFailure: drafts.model.isError ? drafts.model.message : drafts.model.cardError ? drafts.model.cardMessage : nil,
                                 onBusyChange: { value in
                                     notesSyncBusy = value
-                                    drafts.externalBusy = value || firmwareBusy || contentBusy
+                                    drafts.externalBusy = value || contentBusy
                                 },
                                 onLibraryChanged: { appModel?.refreshReadingExcerpts(force: true) })
                         }
@@ -137,7 +136,7 @@ struct ReadPicoWorkbenchView: View {
                             externalSection: section.managerSection ?? "books",
                             onBusyChange: { value in
                                 contentBusy = value
-                                drafts.externalBusy = value || firmwareBusy || notesSyncBusy
+                                drafts.externalBusy = value || notesSyncBusy
                             }, draftGuard: drafts,
                             embedded: embedded, onEndpointVerified: onEndpointVerified,
                             automaticUSBPreparation: appModel?.settings.devices.first { $0.id == deviceID }?.settings.readPico?.automaticUSBPreparation ?? true,
@@ -148,11 +147,8 @@ struct ReadPicoWorkbenchView: View {
 
     private var firmware: some View {
         ScrollView {
-            ReadPicoFirmwareView(onBusyChange: { value in
-                firmwareBusy = value
-                drafts.externalBusy = value || contentBusy || notesSyncBusy
-            }).padding(embedded ? 16 : 20)
+            ReadPicoFirmwareView().padding(embedded ? 16 : 20)
         }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

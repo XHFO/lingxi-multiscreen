@@ -1019,7 +1019,7 @@ public final class AppSettings: ObservableObject {
     public func defaultCanvasMargin(for module: CanvasModule) -> Int {
         switch module {
         case .nowPlaying, .image, .sspai, .oracleText, .excerptText, .readingExcerpt: return 6
-        case .pomodoro, .weather, .cloudflare, .grokBot, .deepSeek: return 4
+        case .pomodoro, .weather, .cloudflare, .grokBot, .deepSeek, .aiAgentStatus: return 4
         case .cpu, .memory, .disk, .network, .uptime, .qwenQuota, .codex, .homeAssistant, .bambuLab,
              .bambuLab2, .bambuLab3, .bambuLab4, .bambuLab5,
              .formlabs, .formlabs2, .formlabs3, .formlabs4, .formlabs5: return 4

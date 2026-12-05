@@ -3,12 +3,13 @@ import LinxDisplayCore
 
 /// 中控软件卡片可单独选择显示的内容。字段只影响中控面板，不改变设备卡片本身。
 enum ControlCenterSoftwareField: String, CaseIterable, Identifiable {
-    case codexPercent, codexWindow, codexReset, codexPlan, codexProgress
-    case qwenRemaining, qwenUnit, qwenPlan, qwenSegments, qwenProgress
-    case grokPercent, grokPlan, grokReset, grokProgress
+    case codexPercent, codexWindow, codexReset, codexPlan, codexProgress, codexRemainingValue, codexSource
+    case qwenRemaining, qwenUnit, qwenPlan, qwenSegments, qwenProgress, qwenUsed
+    case grokPercent, grokPlan, grokReset, grokProgress, grokMessage
     case deepSeekBalance, deepSeekTodayCost, deepSeekTodayTokens
     case deepSeekMonthCost, deepSeekMonthTokens, deepSeekGranted
     case deepSeekTopUp, deepSeekAPI, deepSeekTopModel
+    case deepSeekTodayRequests, deepSeekMonthRequests
     case sspaiCount, sspaiLatestTitle, sspaiLatestAuthor, sspaiList
     case pomodoroTime, pomodoroPhase, pomodoroTask, pomodoroCompleted, pomodoroProgress
     case excerptText, excerptSource
@@ -24,15 +25,19 @@ enum ControlCenterSoftwareField: String, CaseIterable, Identifiable {
         case .codexReset: return "重置时间"
         case .codexPlan: return "套餐"
         case .codexProgress: return "进度条"
+        case .codexRemainingValue: return "剩余数值"
+        case .codexSource: return "数据来源"
         case .qwenRemaining: return "剩余额度"
         case .qwenUnit: return "额度单位"
         case .qwenPlan: return "套餐"
         case .qwenSegments: return "分段数量"
         case .qwenProgress: return "进度条"
+        case .qwenUsed: return "已用额度"
         case .grokPercent: return "剩余百分比"
         case .grokPlan: return "套餐"
         case .grokReset: return "重置时间"
         case .grokProgress: return "进度条"
+        case .grokMessage: return "状态说明"
         case .deepSeekBalance: return "账户余额"
         case .deepSeekTodayCost: return "今日花费"
         case .deepSeekTodayTokens: return "今日 Token"
@@ -42,6 +47,8 @@ enum ControlCenterSoftwareField: String, CaseIterable, Identifiable {
         case .deepSeekTopUp: return "充值余额"
         case .deepSeekAPI: return "API 状态"
         case .deepSeekTopModel: return "主要模型"
+        case .deepSeekTodayRequests: return "今日请求"
+        case .deepSeekMonthRequests: return "本月请求"
         case .sspaiCount: return "文章数量"
         case .sspaiLatestTitle: return "最新标题"
         case .sspaiLatestAuthor: return "最新作者"
@@ -64,12 +71,14 @@ enum ControlCenterSoftwareField: String, CaseIterable, Identifiable {
 
     static func fields(for mode: DisplayMode) -> [ControlCenterSoftwareField] {
         switch mode {
-        case .codex: return [.codexPercent, .codexWindow, .codexReset, .codexPlan, .codexProgress]
-        case .qwenWork: return [.qwenRemaining, .qwenUnit, .qwenPlan, .qwenSegments, .qwenProgress]
-        case .grokBot: return [.grokPercent, .grokPlan, .grokReset, .grokProgress]
+        case .codex: return [.codexPercent, .codexWindow, .codexReset, .codexPlan, .codexProgress,
+                             .codexRemainingValue, .codexSource]
+        case .qwenWork: return [.qwenRemaining, .qwenUnit, .qwenPlan, .qwenSegments, .qwenProgress, .qwenUsed]
+        case .grokBot: return [.grokPercent, .grokPlan, .grokReset, .grokProgress, .grokMessage]
         case .deepSeek: return [.deepSeekBalance, .deepSeekTodayCost, .deepSeekTodayTokens,
                                 .deepSeekMonthCost, .deepSeekMonthTokens, .deepSeekGranted,
-                                .deepSeekTopUp, .deepSeekAPI, .deepSeekTopModel]
+                                .deepSeekTopUp, .deepSeekAPI, .deepSeekTopModel,
+                                .deepSeekTodayRequests, .deepSeekMonthRequests]
         case .sspai: return [.sspaiCount, .sspaiLatestTitle, .sspaiLatestAuthor, .sspaiList]
         case .pomodoro: return [.pomodoroTime, .pomodoroPhase, .pomodoroTask,
                                 .pomodoroCompleted, .pomodoroProgress]
@@ -83,11 +92,12 @@ enum ControlCenterSoftwareField: String, CaseIterable, Identifiable {
 
     static func defaultFields(for mode: DisplayMode) -> Set<ControlCenterSoftwareField> {
         switch mode {
-        case .codex: return [.codexPercent, .codexWindow, .codexReset, .codexPlan, .codexProgress]
-        case .qwenWork: return [.qwenRemaining, .qwenUnit, .qwenPlan, .qwenProgress]
+        case .codex: return [.codexPercent, .codexWindow, .codexReset, .codexPlan, .codexProgress, .codexSource]
+        case .qwenWork: return [.qwenRemaining, .qwenUnit, .qwenPlan, .qwenProgress, .qwenUsed]
         case .grokBot: return [.grokPercent, .grokPlan, .grokReset, .grokProgress]
         case .deepSeek: return [.deepSeekBalance, .deepSeekTodayCost, .deepSeekTodayTokens,
-                                .deepSeekMonthCost, .deepSeekMonthTokens, .deepSeekAPI]
+                                .deepSeekMonthCost, .deepSeekMonthTokens, .deepSeekAPI,
+                                .deepSeekTodayRequests, .deepSeekTopModel]
         case .sspai: return [.sspaiCount, .sspaiLatestAuthor, .sspaiList]
         case .pomodoro: return [.pomodoroTime, .pomodoroPhase, .pomodoroTask, .pomodoroProgress]
         case .excerptQuote: return [.excerptText, .excerptSource]
@@ -164,6 +174,13 @@ struct ControlCenterSoftwareSummary {
             metrics.append(.init("重置时间", usage.resetDate.map { shortDate($0) } ?? "未提供"))
         }
         if fields.contains(.codexPlan) { metrics.append(.init("套餐", usage.planType ?? "官方")) }
+        if fields.contains(.codexRemainingValue),
+           let value = usage.remainingValue, let unit = usage.usageUnit, unit != "%" {
+            metrics.append(.init("剩余数值", "\(compactNumber(value)) \(unit)"))
+        }
+        if fields.contains(.codexSource) {
+            metrics.append(.init("来源", usage.sourceName ?? "Codex 官方"))
+        }
         return .init(title: DisplayMode.codex.title, icon: DisplayMode.codex.icon,
                      headline: fields.contains(.codexPercent) ? "\(usage.remainingPercent)%" : nil,
                      headlineLabel: fields.contains(.codexPercent) ? usage.windowTitle : nil,
@@ -185,6 +202,9 @@ struct ControlCenterSoftwareSummary {
         if fields.contains(.qwenUnit) { metrics.append(.init("单位", unit)) }
         if fields.contains(.qwenPlan) { metrics.append(.init("套餐", quota.plan ?? "未提供")) }
         if fields.contains(.qwenSegments) { metrics.append(.init("分段", "\(quota.segments.count)")) }
+        if fields.contains(.qwenUsed) {
+            metrics.append(.init("已用", "\(compactNumber(quota.usedCredits)) \(unit)"))
+        }
         return .init(title: DisplayMode.qwenWork.title, icon: DisplayMode.qwenWork.icon,
                      headline: fields.contains(.qwenRemaining) ? compactNumber(quota.remainingCredits) : nil,
                      headlineLabel: fields.contains(.qwenRemaining) ? "剩余 \(unit)" : nil,
@@ -207,10 +227,11 @@ struct ControlCenterSoftwareSummary {
         if fields.contains(.grokReset) {
             metrics.append(.init("重置时间", grok.resetDate.map { shortDate($0) } ?? "未提供"))
         }
+        let body = fields.contains(.grokMessage) && !grok.message.isEmpty ? grok.message : nil
         return .init(title: DisplayMode.grokBot.title, icon: DisplayMode.grokBot.icon,
                      headline: fields.contains(.grokPercent) ? "\(remaining)%" : nil,
                      headlineLabel: fields.contains(.grokPercent) ? "本周剩余" : nil,
-                     metrics: metrics, body: nil, footer: "Grok Bot 用量",
+                     metrics: metrics, body: body, footer: "Grok Bot 用量",
                      progress: fields.contains(.grokProgress) ? Double(remaining) / 100 : nil,
                      fields: fields)
     }
@@ -238,6 +259,12 @@ struct ControlCenterSoftwareSummary {
         if fields.contains(.deepSeekAPI) { metrics.append(.init("API 状态", deepSeek.apiAvailable ? "可用" : "不可用")) }
         if fields.contains(.deepSeekTopModel), let top = deepSeek.topModel, !top.isEmpty {
             metrics.append(.init("主要模型", top))
+        }
+        if fields.contains(.deepSeekTodayRequests) {
+            metrics.append(.init("今日请求", deepSeek.todayRequests.map(String.init) ?? "—"))
+        }
+        if fields.contains(.deepSeekMonthRequests) {
+            metrics.append(.init("本月请求", deepSeek.monthRequests.map(String.init) ?? "—"))
         }
         return .init(title: DisplayMode.deepSeek.title, icon: DisplayMode.deepSeek.icon,
                      headline: fields.contains(.deepSeekBalance) ? deepSeek.balanceText : nil,

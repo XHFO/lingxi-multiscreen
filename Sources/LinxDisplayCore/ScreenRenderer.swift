@@ -493,7 +493,8 @@ public enum ScreenRenderer {
                                     printerFields: [Int: CanvasPrinterFields] = [:],
                                     artworkImage: CGImage? = nil,
                                     bambuHeroLayout: Bool = true,
-                                    readingExcerpt: ReadPicoReadingCard? = nil) throws -> RenderResult {
+                                    readingExcerpt: ReadPicoReadingCard? = nil,
+                                    aiStatus: AIStatusPresentation = .empty) throws -> RenderResult {
         let ctx = createContext()
         let safe = clampSafeArea(settings.safeAreaHeight)
         if modules == [.weather], let weather = settings.weatherSnapshot {
@@ -608,7 +609,8 @@ public enum ScreenRenderer {
                                  singleModuleCanvas: modules.count == 1,
                                  // 键盘上的灵犀画板空间最窄：不再把“打印中/空闲/暂停”等
                                  // 状态作为超大背景字；独立卡片和另外两种设备画板不受影响。
-                                 hideBambuLargeStatusText: true, readingExcerpt: readingExcerpt)
+                                 hideBambuLargeStatusText: true, readingExcerpt: readingExcerpt,
+                                 aiStatus: aiStatus)
             }
         }
         return try encode(ctx, quality: settings.jpegQuality)
@@ -806,7 +808,8 @@ public enum ScreenRenderer {
                                           nowPlayingShowCover: Bool? = nil,
                                           rasterScale: CGFloat = 1,
                                           readingExcerpt: ReadPicoReadingCard? = nil,
-                                          nativeEInkLegibility: Bool = false) -> CGImage {
+                                          nativeEInkLegibility: Bool = false,
+                                          aiStatus: AIStatusPresentation = .empty) -> CGImage {
         // Render familiar board coordinates directly into high-resolution pixels; never upscale a low-res bitmap.
         // 同一模块布局在高分辨率上下文直接绘制，字体和矢量保留原生像素精度。
         let scale = rasterScale.isFinite ? min(max(rasterScale, 1), 8) : 1
@@ -905,7 +908,8 @@ public enum ScreenRenderer {
                                  bambuHeroLayout: bambuHeroLayout,
                                  showBambuCamera: showBambuCamera,
                                  singleModuleCanvas: modules.count == 1,
-                                 monochromeDeviceCanvas: optimizeForEInk, readingExcerpt: readingExcerpt)
+                                 monochromeDeviceCanvas: optimizeForEInk, readingExcerpt: readingExcerpt,
+                                 aiStatus: aiStatus)
             }
         }
         var result = ctx.makeImage() ?? placeholderCanvas()
@@ -1701,7 +1705,8 @@ public enum ScreenRenderer {
                                          singleModuleCanvas: Bool = false,
                                          hideBambuLargeStatusText: Bool = false,
                                          monochromeDeviceCanvas: Bool = true,
-                                         readingExcerpt: ReadPicoReadingCard? = nil) {
+                                         readingExcerpt: ReadPicoReadingCard? = nil,
+                                         aiStatus: AIStatusPresentation = .empty) {
         let w = band.width
         let typography = canvasTypography()
         switch module {
@@ -2615,6 +2620,9 @@ public enum ScreenRenderer {
             drawDeepSeekModule(ctx, band: band, snapshot: deepSeek, colors: colors,
                                accent: accentOverride ?? colors.accentCG, now: now,
                                deviceCanvas: deviceCanvas, monochromeDeviceCanvas: monochromeDeviceCanvas)
+        case .aiAgentStatus:
+            drawAIAgentStatusModule(ctx, band: band, presentation: aiStatus, colors: colors,
+                                    accent: accentOverride ?? colors.accentCG)
         case .cloudflare:
             drawCloudflareAnalytics(ctx, band: band, colors: colors, settings: settings, now: now)
         case .readingExcerpt:
@@ -8517,5 +8525,100 @@ public enum ScreenRenderer {
         drawGrokBotBody(ctx, snapshot: snapshot, in: body, colors: colors, accent: accent, now: now)
     }
 
+    // MARK: - AI Agent 工作状态
 
+    public static func renderAIAgentStatus(_ presentation: AIStatusPresentation,
+                                           settings: AppSettings) throws -> RenderResult {
+        let colors = settings.resolvedPalette
+        let ctx = createContext()
+        let safe = clampSafeArea(settings.safeAreaHeight)
+        let card = drawCanvas(ctx, safeArea: safe, colors: colors)
+        drawHeader(ctx, card: card, title: "AI STATUS", badge: "Agent",
+                   accent: colors.accentCG, colors: colors)
+        drawLine(ctx, x1: card.minX + 9, y1: card.minY + 38,
+                 x2: card.maxX - 9, y2: card.minY + 38, color: colors.borderCG)
+        let body = CGRect(x: card.minX + 8, y: card.minY + 46,
+                          width: card.width - 16, height: max(card.maxY - (card.minY + 54), 40))
+        drawAIAgentStatusBody(ctx, presentation: presentation, in: body, colors: colors,
+                              accent: colors.accentCG)
+        return try encode(ctx, quality: settings.jpegQuality)
+    }
+
+    public static func renderSquareAIAgentStatus(_ presentation: AIStatusPresentation,
+                                                 colors: ScreenPalette,
+                                                 width: Int, height: Int) -> CGImage {
+        let ctx = createContext(width: width, height: height)
+        fill(ctx, CGRect(x: 0, y: 0, width: width, height: height), color: colors.backgroundCG)
+        let band = CGRect(x: 8, y: 8, width: width - 16, height: height - 16)
+        drawAIAgentStatusModule(ctx, band: band, presentation: presentation,
+                                colors: colors, accent: colors.accentCG)
+        return ctx.makeImage()!
+    }
+
+    private static func drawAIAgentStatusModule(_ ctx: CGContext, band: CGRect,
+                                                presentation: AIStatusPresentation,
+                                                colors: ScreenPalette, accent: CGColor) {
+        if band.width >= 180, band.height >= 180 {
+            let inner = band.insetBy(dx: 6, dy: 5)
+            fillRound(ctx, rect(inner), radius: 12, color: colors.insetCG)
+            strokeRound(ctx, rect(inner), radius: 12, color: colors.borderCG, width: 1)
+            drawText(ctx, "AI STATUS", size: 16, bold: true, color: colors.primaryTextCG,
+                     in: rect(inner.minX + 11, inner.minY + 8, 130, 23), align: .left)
+            drawAdaptiveText(ctx, presentation.primary?.entry.state.title ?? "待命",
+                             maxSize: 10, minSize: 8, bold: true, color: accent,
+                             in: rect(inner.maxX - 64, inner.minY + 9, 52, 21), align: .right)
+            drawLine(ctx, x1: inner.minX + 10, y1: inner.minY + 35,
+                     x2: inner.maxX - 10, y2: inner.minY + 35, color: colors.borderCG)
+            let body = CGRect(x: inner.minX + 8, y: inner.minY + 40,
+                              width: inner.width - 16, height: inner.height - 48)
+            drawAIAgentStatusBody(ctx, presentation: presentation, in: body,
+                                  colors: colors, accent: accent)
+            return
+        }
+        drawAIAgentStatusBody(ctx, presentation: presentation, in: band.insetBy(dx: 4, dy: 2),
+                              colors: colors, accent: accent)
+    }
+
+    private static func drawAIAgentStatusBody(_ ctx: CGContext, presentation: AIStatusPresentation,
+                                              in area: CGRect, colors: ScreenPalette,
+                                              accent: CGColor) {
+        guard area.width > 20, area.height > 24 else { return }
+        guard let primary = presentation.primary else {
+            drawAdaptiveText(ctx, "AI 待命", maxSize: min(area.height * 0.28, 28), minSize: 12,
+                             bold: true, color: colors.primaryTextCG,
+                             in: rect(area.minX, area.minY, area.width, min(area.height * 0.4, 40)),
+                             align: .center)
+            drawWrapped(ctx, "Codex 自动检测 · 本机 hook 可上报",
+                        maxSize: 10, minSize: 7, bold: false, color: colors.secondaryTextCG,
+                        in: CGRect(x: area.minX, y: area.minY + area.height * 0.42,
+                                   width: area.width, height: area.height * 0.5),
+                        maxLines: 3, align: .center)
+            return
+        }
+        let stateColor: CGColor = {
+            switch primary.entry.state {
+            case .running: return CGColor(red: 0.20, green: 0.70, blue: 0.35, alpha: 1)
+            case .approval: return CGColor(red: 0.95, green: 0.55, blue: 0.15, alpha: 1)
+            case .error: return CGColor(red: 0.90, green: 0.25, blue: 0.22, alpha: 1)
+            case .completed: return accent
+            case .idle: return colors.secondaryTextCG
+            }
+        }()
+        let heroH = min(max(area.height * 0.22, 28), 56)
+        drawAdaptiveText(ctx, primary.primary, maxSize: min(heroH * 0.7, 32), minSize: 14,
+                         bold: true, color: stateColor,
+                         in: rect(area.minX, area.minY, area.width, heroH), align: .center)
+        var y = area.minY + heroH + 2
+        if let progress = primary.progress, area.maxY - y > 24 {
+            drawProgress(ctx, rect(area.minX + 4, y, area.width - 8, 7),
+                         progress: progress, accent: stateColor, background: colors.borderCG)
+            y += 14
+        }
+        let detailH = max(area.maxY - y - 4, 18)
+        drawWrapped(ctx, primary.detail, maxSize: 11, minSize: 7, bold: false,
+                    color: colors.secondaryTextCG,
+                    in: CGRect(x: area.minX, y: y, width: area.width, height: detailH),
+                    maxLines: Int(max(2, detailH / 14)), align: .center)
+    }
 }
+

@@ -125,8 +125,7 @@ extension AppModel {
         DeviceControlCenterDataSource.sources(settings: settings).map { source in
             if case .aiStatus = source.destination {
                 var updated = source
-                updated.status = aiStatusEntries.isEmpty ? String(localized: "暂无状态")
-                    : "\(aiStatusEntries.filter { $0.state == .running || $0.state == .approval }.count) 个活动状态"
+                updated.status = AIStatusPresentation(entries: aiStatusEntries).summary
                 return updated
             }
             if case .xiaomi = source.destination {

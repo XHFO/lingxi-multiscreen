@@ -57,7 +57,7 @@ public struct ReadPicoUSBBoardStatus: Sendable {
               let limit = object["max_bytes"] as? NSNumber, CFGetTypeID(limit) != CFBooleanGetTypeID(), limit.doubleValue >= 420000,
               let task = object["task"] as? String, task.isEmpty || (task.utf8.count == 32 && task.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })),
               let state = object["state"] as? String, ["idle", "pending", "displayed", "error", "saved"].contains(state) else {
-            throw ReadPicoManagerError.unavailable("当前固件尚未支持 USB 灵犀画板，请先在“固件与备份”更新。")
+            throw ReadPicoManagerError.unavailable("当前固件尚未支持 USB 灵犀画板，请先在 XHFO.NET 固件工具更新。")
         }
         guard let channel = ReadPicoContentChannel(rawValue: object["channel"] as? String ?? "canvas") else {
             throw ReadPicoManagerError.invalid("设备返回了未知的应用频道。")
